@@ -2,13 +2,15 @@
 
 import './styles.css';
 import { AccordionEngine, REGISTERS } from './audio/AccordionEngine.js';
-import { KEYS, SCALES, buildScale, buildChords, buildDrone, pcName, noteName, useFlats } from './audio/music.js';
+import { KEY_IDS, SCALES, buildScale, keyChords, makeChord, buildDrone, keyLabel, keyName, keyPc, pcName, noteName, useFlats } from './audio/music.js';
 import { MotionController, PERM } from './motion/MotionController.js';
 import { Bellows, fullIntensity } from './motion/Bellows.js';
 import { clamp } from './motion/filters.js';
 import { Keyboard } from './ui/Keyboard.js';
 import { Telemetry } from './ui/Telemetry.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
+import { ChordEditor } from './ui/ChordEditor.js';
+import { KeyPicker } from './ui/KeyPicker.js';
 import { haptic, hapticsSupported } from './ui/haptics.js';
 import { DEFAULTS, loadSettings, saveSettings } from './settings.js';
 
@@ -32,8 +34,9 @@ const persist = () => {
 
 // ---------------------------------------------------------------- keys -----------
 
-const NOTE_HINTS = ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '[', ']'];
-const CHORD_HINTS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+const NOTE_HINTS = [..."qwertyuiop[]asdfghjkl;'"];
+const CHORD_HINTS = [...'1234567890-='];
+const DRONE_HINT = 'z';
 const hintMap = new Map(); // keyboard key -> item id
 
 const keyboard = new Keyboard($('keys'), {
@@ -46,6 +49,7 @@ const keyboard = new Keyboard($('keys'), {
   },
   onToggle(item) {
     if (item.id === 'drone') setDrone(!droneOn);
+    if (item.action === 'edit-chords') chordEditor.open();
   },
 });
 
@@ -67,43 +71,57 @@ function buildKeys() {
   let items;
   if (settings.playMode === 'notes') {
     if (droneOn) setDrone(false);
-    items = buildScale(settings.key, settings.scale).map(({ midi, degree }, i) => ({
+    items = buildScale(settings.key, settings.scale).map(({ midi, degree, accidental }, i) => ({
       id: `n${midi}`,
       label: pcName(midi, flats),
       sub: noteName(midi, flats),
       aria: noteName(midi, flats),
-      className: degree === 0 ? 'tonic' : '',
+      className: [degree === 0 ? 'tonic' : '', accidental ? 'accidental' : ''].join(' '),
       hint: NOTE_HINTS[i],
       notes: [midi],
     }));
-    keyboard.render(items, 'notes');
+    keyboard.render(items, items.length > 13 ? 'notes many' : 'notes');
   } else {
-    const chords = buildChords(settings.key);
-    items = chords.map((c, i) => ({
-      id: c.id,
-      label: c.name,
-      sub: c.roman,
-      aria: `${c.name} chord`,
-      className: `chord q-${c.quality}`,
-      hint: CHORD_HINTS[i],
-      notes: c.notes,
-    }));
+    const custom = settings.chordSource === 'custom';
+    const specs = custom ? settings.customChords : keyChords(settings.key, settings.scale);
+    items = specs.map((spec, i) => {
+      const c = makeChord(spec, i);
+      return {
+        id: c.id,
+        label: c.name,
+        sub: custom ? c.tones : c.roman,
+        aria: `${c.name} chord`,
+        className: `chord q-${c.quality}`,
+        hint: CHORD_HINTS[i],
+        notes: c.notes,
+      };
+    });
+    const flats = useFlats(settings.key, settings.scale);
     items.push({
       id: 'drone',
       label: 'Drone',
-      sub: `${pcName(KEYS[settings.key].pc, KEYS[settings.key].flats)} bass + 5th`,
+      sub: `${pcName(keyPc(settings.key), flats)} bass + 5th`,
       className: 'drone',
-      hint: CHORD_HINTS[items.length],
+      hint: DRONE_HINT,
       toggle: true,
       aria: 'Bass drone toggle',
     });
-    keyboard.render(items, 'chords');
+    items.push({
+      id: 'edit',
+      label: 'Edit chords',
+      sub: custom ? 'my chords' : `${keyName(settings.key, settings.scale)} chords`,
+      className: 'edit',
+      action: 'edit-chords',
+      aria: 'Edit chord buttons',
+    });
+    keyboard.render(items, items.length > 8 ? 'chords many' : 'chords');
     if (droneOn) {
       setDrone(true); // re-voice for a new key
     }
     keyboard.setToggle('drone', droneOn);
   }
   items.forEach((it) => it.hint && hintMap.set(it.hint, it.id));
+  $('keyBtnLabel').textContent = keyName(settings.key, settings.scale);
 }
 
 // ---------------------------------------------------------------- modes ----------
@@ -151,8 +169,8 @@ const SCHEMA = [
   {
     section: 'Keys',
     items: [
-      { key: 'key', type: 'select', label: 'Key', options: Object.keys(KEYS).map((k) => [k, k]) },
-      { key: 'scale', type: 'select', label: 'Scale (Notes mode)', options: Object.entries(SCALES).map(([k, s]) => [k, s.label]) },
+      { key: 'key', type: 'select', label: 'Key', options: KEY_IDS.map((k) => [k, keyLabel(k)]) },
+      { key: 'scale', type: 'select', label: 'Scale', options: Object.entries(SCALES).map(([k, s]) => [k, s.label]), help: 'Notes mode uses the scale; Chords mode uses the key’s major or minor chords (unless you set your own).' },
     ],
   },
   {
@@ -197,13 +215,27 @@ const panel = new SettingsPanel($('settingsBody'), settings, SCHEMA, (key, value
   persist();
 });
 
-$('settingsBtn').addEventListener('click', () => $('settingsDialog').showModal());
-$('settingsDialog').addEventListener('click', (e) => {
-  if (e.target === $('settingsDialog')) $('settingsDialog').close(); // tap backdrop to close
+const keyPicker = new KeyPicker($('keyDialog'), settings, (key) => {
+  applySetting(key);
+  panel.sync(key);
+  persist();
 });
+const chordEditor = new ChordEditor($('chordDialog'), settings, () => {
+  buildKeys();
+  persist();
+});
+$('keyBtn').addEventListener('click', () => keyPicker.open());
+
+for (const d of ['settingsDialog', 'keyDialog', 'chordDialog']) {
+  $(d).addEventListener('click', (e) => {
+    if (e.target === $(d)) $(d).close(); // tap backdrop to close
+  });
+}
+
+$('settingsBtn').addEventListener('click', () => $('settingsDialog').showModal());
 $('resetBtn').addEventListener('click', () => {
-  const { playMode, bellowsMode } = settings;
-  Object.assign(settings, DEFAULTS, { playMode, bellowsMode });
+  const { playMode, bellowsMode, customChords, chordSource } = settings;
+  Object.assign(settings, DEFAULTS, { playMode, bellowsMode, customChords, chordSource }); // keep the user's chords
   Object.keys(DEFAULTS).forEach(applySetting);
   panel.syncAll();
   persist();
@@ -265,6 +297,7 @@ document.addEventListener('visibilitychange', () => {
     keyboard.releaseAll();
   }
 });
+window.addEventListener('pagehide', () => saveSettings(settings)); // don't lose the last change
 window.addEventListener('blur', () => {
   keyboard.releaseAll();
   sim.space = false;
@@ -289,14 +322,19 @@ const SENSOR_HINTS = {
   [PERM.NO_DATA]: 'No motion data (desktop?).',
 };
 const CALIB_LABELS = { uncalibrated: 'Uncalibrated', calibrating: 'Calibrating…', calibrated: 'Calibrated' };
+// Compact labels for narrow phones (the top bar also holds the key button).
+const SENSOR_SHORT = { idle: 'Off', requesting: 'Asking', listening: 'Wait', active: 'Live', denied: 'Blocked', unavailable: 'None', insecure: 'HTTPS', 'no-data': 'No data' };
+const CALIB_SHORT = { uncalibrated: 'Not cal.', calibrating: 'Cal…', calibrated: 'Cal ✓' };
 
 function updateStatus() {
   const chip = $('sensorChip');
   chip.dataset.state = motion.permission;
   chip.querySelector('.chip-label').textContent = SENSOR_LABELS[motion.permission];
+  chip.querySelector('.chip-short').textContent = SENSOR_SHORT[motion.permission];
   const cchip = $('calibChip');
   cchip.dataset.state = motion.calibration;
   cchip.querySelector('.chip-label').textContent = CALIB_LABELS[motion.calibration];
+  cchip.querySelector('.chip-short').textContent = CALIB_SHORT[motion.calibration];
   $('calibBtn').textContent = motion.calibrated ? 'Re-calibrate' : 'Calibrate';
   $('calibBtn').classList.toggle('primary', !motion.calibrated || !motion.active);
 
@@ -435,7 +473,7 @@ $('simSlider').addEventListener('input', (e) => (sim.slider = parseFloat(e.targe
 // ---------------------------------------------------------------- computer keyboard
 
 const kbdHeld = new Map(); // key -> item id
-const isTyping = (e) => e.target.closest?.('input, select, textarea') || $('settingsDialog').open;
+const isTyping = (e) => e.target.closest?.('input, select, textarea') || document.querySelector('dialog[open]');
 
 window.addEventListener('keydown', (e) => {
   if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return;

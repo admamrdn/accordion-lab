@@ -7,9 +7,11 @@ export const DEFAULTS = {
   playMode: 'notes', // 'notes' | 'chords'
   bellowsMode: 'motion', // 'motion' (primary, sensor-gated) | 'free' (continuous, for desktop tests)
   // music
-  key: 'C',
+  key: 'C', // any of KEY_IDS in audio/music.js
   scale: 'major',
   register: 'musette',
+  chordSource: 'key', // 'key' (diatonic chords of the key) | 'custom'
+  customChords: [], // [{ root: 0-11, quality: 'maj'|'min'|'dom7'|…, flats, bass? }]
   // sound
   volume: 0.8,
   muted: false,
@@ -34,7 +36,9 @@ export const DEFAULTS = {
 export function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    return { ...DEFAULTS, ...saved };
+    const s = { ...DEFAULTS, ...saved };
+    if (!Array.isArray(s.customChords)) s.customChords = [];
+    return s;
   } catch {
     return { ...DEFAULTS };
   }

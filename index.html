@@ -17,12 +17,15 @@
           <img src="./favicon.svg" alt="" width="28" height="28" />
           <h1>Accordion Lab</h1>
         </div>
+        <button class="key-btn" id="keyBtn" type="button" title="Change key and scale">
+          <span id="keyBtnLabel">C major</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
         <div class="chips">
           <button class="chip" id="sensorChip" data-state="idle" type="button" title="Sensor permission state">
-            <span class="dot"></span><span class="chip-label">Sensors off</span>
+            <span class="dot"></span><span class="chip-label">Sensors off</span><span class="chip-short">Off</span>
           </button>
           <button class="chip" id="calibChip" data-state="uncalibrated" type="button" title="Tap to calibrate">
-            <span class="dot"></span><span class="chip-label">Uncalibrated</span>
+            <span class="dot"></span><span class="chip-label">Uncalibrated</span><span class="chip-short">Not cal.</span>
           </button>
         </div>
         <button class="icon-btn" id="muteBtn" type="button" aria-pressed="false" aria-label="Mute" title="Mute (M)">
@@ -93,6 +96,58 @@
         <footer class="sheet-foot">
           <button class="btn small ghost" type="button" id="resetBtn">Reset to defaults</button>
         </footer>
+      </form>
+    </dialog>
+
+    <dialog id="keyDialog" class="sheet">
+      <form method="dialog">
+        <header class="sheet-head">
+          <h2>Key &amp; scale</h2>
+          <button class="btn small" value="close">Done</button>
+        </header>
+        <div class="sheet-body">
+          <h3 class="sub-h">Key</h3>
+          <div class="pick-grid keys-12" id="keyGrid"></div>
+          <h3 class="sub-h">Scale</h3>
+          <p class="set-help">Sets the Notes keys. In Chords mode, minor scales give the minor key's chords.</p>
+          <div class="pick-grid scales" id="scaleList"></div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="chordDialog" class="sheet">
+      <form method="dialog">
+        <header class="sheet-head">
+          <h2>Chord buttons</h2>
+          <button class="btn small" value="close">Done</button>
+        </header>
+        <div class="sheet-body">
+          <div class="segmented wide" id="chordSource" role="radiogroup" aria-label="Chord source">
+            <button type="button" role="radio" data-value="key">Key's chords</button>
+            <button type="button" role="radio" data-value="custom">My chords</button>
+          </div>
+
+          <h3 class="sub-h">Your buttons <span class="count-tag" id="chordCount"></span></h3>
+          <ul class="chord-list" id="chordList"></ul>
+          <p class="set-help">‹ moves a chord left, × removes it. Any edit switches to “My chords”.</p>
+
+          <h3 class="sub-h">Type your song's chords</h3>
+          <div class="text-row">
+            <input type="text" id="chordText" placeholder="e.g. C G Am F" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            <button class="btn small primary" type="button" id="chordTextSet">Set</button>
+          </div>
+          <p class="set-help" id="chordTextMsg">Separate with spaces or commas. Understands C, F#m, Bb7, Ebmaj7, Am7, Bdim, Gsus4, Caug, C/G.</p>
+
+          <h3 class="sub-h">Or add one at a time</h3>
+          <div class="pick-grid roots" id="chordRoots"></div>
+          <div class="pick-grid qualities" id="chordQualities"></div>
+          <button class="btn primary add-btn" type="button" id="chordAdd">Add</button>
+
+          <div class="row-btns">
+            <button class="btn small ghost" type="button" id="chordFromKey">Start from key's chords</button>
+            <button class="btn small ghost" type="button" id="chordClear">Clear all</button>
+          </div>
+        </div>
       </form>
     </dialog>
 

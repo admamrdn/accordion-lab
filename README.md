@@ -74,16 +74,28 @@ Run `npm run build` and upload `dist/` to any HTTPS static host, such as GitHub 
 
 1. Tap **Start**. This unlocks audio and requests motion permission in a single gesture.
 2. Hold the phone in your starting "accordion" grip and tap **Calibrate** (or the *Uncalibrated* chip). A 3-2-1 countdown gives you time to settle, then about 1.2 s of samples are averaged into the baseline `restAccel` vector and pitch/roll. If you moved too much (jitter above 0.8 m/s²), calibration is rejected and you can **Try again**. Re-calibrate any time with one tap.
-3. Pick **Notes** (scale keys) or **Chords** (C, G, F, Am, Dm, Em, G7 and a **Drone** toggle in C).
-4. In **Motion bellows** mode, hold a key and move the phone. Nothing sounds until motion crosses the threshold. Sound swells with intensity and decays smoothly when you stop.
-5. **Free-play** mode skips motion gating: held keys sound at a constant level. Use it for desktop checks or as a control condition in a study.
+3. Pick a key with the gold **key button** in the top bar: all 12 keys, including sharps and flats, with Major, Minor, Harmonic minor, Major/Minor pentatonic, Blues and **Chromatic** (all 12 notes, for songs that leave the scale).
+4. Pick **Notes** (scale keys) or **Chords**. By default Chords shows the key's chords (in C major: C, G, F, Am, Dm, Em, G7; in A minor: Am, E, Dm, F, C, G, E7) plus a **Drone** toggle.
+5. In **Motion bellows** mode, hold a key and move the phone. Nothing sounds until motion crosses the threshold. Sound swells with intensity and decays smoothly when you stop.
+6. **Free-play** mode skips motion gating: held keys sound at a constant level. Use it for desktop checks or as a control condition in a study.
+
+### Custom chord buttons (for your song)
+
+Tap **✎ Edit chords** (the last tile in Chords mode) to choose exactly which buttons appear, up to 12:
+
+- **Type your song's chords**, for example `C G Am F`, and tap **Set**. It understands sharps and flats (`F#m`, `Bb7`, `C♯m`), and these chord types: `m`, `7`, `m7`, `maj7`, `dim`, `sus2`, `sus4`, `aug`, plus slash chords like `C/G`.
+- **Or add one at a time:** pick a root note and a chord type, then tap **Add**.
+- **‹** moves a chord left and **×** removes it. **Key's chords** switches back to the automatic set.
+
+Your chord set and key are saved on the device, so they're still there next time.
 
 ### Keyboard shortcuts (desktop)
 
 | Key | Action |
 |---|---|
-| `Q W E R T Y U I O P [ ]` | Scale keys (Notes mode) |
-| `1`–`7`, `8` | Chord buttons, drone toggle (Chords mode) |
+| `Q W E R T Y U I O P [ ]`, then `A S D F …` | Scale keys (Notes mode) |
+| `1`–`9`, `0`, `-`, `=` | Chord buttons (Chords mode) |
+| `Z` | Drone toggle |
 | `Space` (hold) | Pump the bellows (simulator) |
 | `N` / `B` | Switch Notes ↔ Chords / Motion ↔ Free-play |
 | `C` | Calibrate |
@@ -126,13 +138,15 @@ src/
   styles.css               Mobile-first styles; sidebar layout ≥ 900 px; landscape tweaks
   audio/
     AccordionEngine.js     Web Audio synth: reed registers, ref-counted voices, expression mapping
-    music.js               Note names, scales, diatonic chords, drone (pure functions)
+    music.js               Note names/spelling, 12 keys, scales, chord types, key chords, chord-name parser
   motion/
     MotionController.js    Permissions (iOS requestPermission), sensor events, calibration, intensity
     Bellows.js             Threshold/sensitivity mapping + attack/release envelope → 0..1 pressure
     filters.js             Moving average, one-pole low-pass, vector helpers
   ui/
     Keyboard.js            Multi-touch key grid (Pointer Events, per-finger tracking, sliding)
+    ChordEditor.js         Custom chord buttons: type a progression or add root + type
+    KeyPicker.js           Key (12 roots) + scale picker
     SettingsPanel.js       Schema-driven settings sheet
     Telemetry.js           Debug drawer: values + scrolling plot
     haptics.js             navigator.vibrate wrapper

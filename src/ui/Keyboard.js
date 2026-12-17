@@ -16,7 +16,7 @@ export class Keyboard {
     this._bind();
   }
 
-  /** items: [{ id, label, sub?, hint?, className?, toggle?, notes? }] */
+  /** items: [{ id, label, sub?, hint?, className?, toggle?, action?, notes? }] (toggle/action items are tap-only) */
   render(items, layoutClass) {
     this.releaseAll();
     this.items.clear();
@@ -53,7 +53,7 @@ export class Keyboard {
       e.preventDefault();
       const item = this.items.get(el.dataset.id);
       if (!item) return;
-      if (item.toggle) {
+      if (item.toggle || item.action) {
         this.h.onToggle?.(item);
         return;
       }
@@ -70,7 +70,7 @@ export class Keyboard {
       if (!this.pointers.has(e.pointerId)) return;
       const prev = this.pointers.get(e.pointerId);
       let id = this._idAt(e.clientX, e.clientY);
-      if (id && this.items.get(id)?.toggle) id = null;
+      if (id && (this.items.get(id)?.toggle || this.items.get(id)?.action)) id = null;
       if (id === prev) return;
       if (id) this.press(id); // press new before releasing old -> no gap in sound
       if (prev) this.release(prev);
