@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#16100d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="description" content="Play a synthesized accordion with your phone: touch keys for pitch, motion sensors for the bellows." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>Accordion Lab — multimodal bellows simulator</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <img src="./favicon.svg" alt="" width="28" height="28" />
+          <h1>Accordion Lab</h1>
+        </div>
+        <div class="chips">
+          <button class="chip" id="sensorChip" data-state="idle" type="button" title="Sensor permission state">
+            <span class="dot"></span><span class="chip-label">Sensors off</span>
+          </button>
+          <button class="chip" id="calibChip" data-state="uncalibrated" type="button" title="Tap to calibrate">
+            <span class="dot"></span><span class="chip-label">Uncalibrated</span>
+          </button>
+        </div>
+        <button class="icon-btn" id="muteBtn" type="button" aria-pressed="false" aria-label="Mute" title="Mute (M)">
+          <svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+          <svg class="ico-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+        </button>
+      </header>
+
+      <section class="modes" aria-label="Modes">
+        <div class="segmented" id="playModeSeg" role="radiogroup" aria-label="Play mode">
+          <button type="button" role="radio" data-value="notes">Notes</button>
+          <button type="button" role="radio" data-value="chords">Chords</button>
+        </div>
+        <div class="segmented" id="bellowsModeSeg" role="radiogroup" aria-label="Bellows mode">
+          <button type="button" role="radio" data-value="motion">Motion bellows</button>
+          <button type="button" role="radio" data-value="free">Free-play</button>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="meter" aria-label="Bellows meter">
+          <div class="meter-row">
+            <span class="meter-label">Motion</span>
+            <div class="track" id="motionTrack"><div class="fill motion" id="motionFill"></div><div class="tick" id="thresholdTick" title="Movement threshold"></div></div>
+            <span class="meter-val" id="motionVal">0.00</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">Air</span>
+            <div class="track bellows-track"><div class="fill bellows" id="airFill"></div></div>
+            <span class="meter-val" id="airVal">0%</span>
+          </div>
+          <p class="status-line" id="statusLine">Tap Start to begin.</p>
+        </section>
+
+        <section class="sim" id="simPanel" hidden aria-label="Bellows simulator">
+          <div class="sim-head">
+            <strong>Bellows simulator</strong>
+            <span class="hint">Drag the pad, hold <kbd>Space</kbd>, or set the slider</span>
+          </div>
+          <div class="drag-pad" id="dragPad"><span>⇆ drag back &amp; forth to pump</span><div class="pad-glow" id="padGlow"></div></div>
+          <label class="sim-slider"><span>Bellows intensity</span><input type="range" id="simSlider" min="0" max="1" step="0.01" value="0" /></label>
+        </section>
+
+        <details class="telemetry" id="telemetry">
+          <summary>Debug telemetry</summary>
+          <div class="legend"><span class="lg-int">intensity</span><span class="lg-thr">threshold</span><span class="lg-gain">gain</span></div>
+          <canvas id="spark"></canvas>
+          <dl class="tele-grid" id="teleGrid"></dl>
+        </details>
+      </aside>
+
+      <main class="keys notes" id="keys" aria-label="Accordion keys"></main>
+
+      <footer class="actionbar">
+        <button class="btn primary" id="calibBtn" type="button">Calibrate</button>
+        <button class="btn" id="simToggle" type="button" aria-pressed="false">Simulator</button>
+        <button class="btn" id="settingsBtn" type="button">Settings</button>
+      </footer>
+    </div>
+
+    <dialog id="settingsDialog" class="sheet">
+      <form method="dialog">
+        <header class="sheet-head">
+          <h2>Settings</h2>
+          <button class="btn small" value="close">Done</button>
+        </header>
+        <div id="settingsBody" class="sheet-body"></div>
+        <footer class="sheet-foot">
+          <button class="btn small ghost" type="button" id="resetBtn">Reset to defaults</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <img src="./favicon.svg" alt="" width="64" height="64" />
+        <h2>Accordion Lab</h2>
+        <p>Hold keys with your thumbs and <strong>move the phone like bellows</strong>. The harder you push and pull, the louder it plays.</p>
+        <button class="btn primary big" id="startBtn" type="button">Start — enable sound &amp; motion</button>
+        <p class="fine" id="startNote">On iPhone you'll be asked to allow motion access. On a laptop, use the built-in bellows simulator.</p>
+      </div>
+    </div>
+
+    <div class="overlay" id="calibOverlay" hidden>
+      <div class="card calib-card">
+        <div class="phone-ill" aria-hidden="true"><div class="phone"></div></div>
+        <h2 id="calibTitle">Calibrate</h2>
+        <p id="calibText">Hold the phone in your starting accordion position.</p>
+        <div class="count" id="calibCount">3</div>
+        <div class="progress"><div id="calibProgress"></div></div>
+        <div class="row">
+          <button class="btn ghost" type="button" id="calibCancel">Cancel</button>
+          <button class="btn primary" type="button" id="calibRetry" hidden>Try again</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
