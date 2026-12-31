@@ -153,7 +153,7 @@ How it detects hits: it watches the phone's gravity-free acceleration. When it r
 | **Shake threshold** | 6 m/s² | How sharp a stop must be. Raise it if it plays when you only move the phone. |
 | **Hit loudness sensitivity** | 1× | How quickly hits get louder as you shake harder. |
 | **Minimum time between hits** | 70 ms | Stops one stop from playing twice. |
-| **Bead swish while moving** | 35% | Rolling-beads sound between hits. |
+| **Bead swish while moving** | 15% | Rolling-beads sound between hits, only while the phone really moves. 0 = only the hits. |
 
 Tip for *Riptide*: steady 8th notes on the shaker (shake back and forth once per beat, a hit at each end) sits well under the ukulele strumming.
 

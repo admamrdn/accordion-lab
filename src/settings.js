@@ -36,7 +36,7 @@ export const DEFAULTS = {
   shakeThreshold: 6, // m/s² of acceleration that counts as a shake hit
   shakeGap: 70, // ms between hits at least
   shakeSensitivity: 1,
-  swish: 0.35, // level of the beads-rolling sound while moving
+  swish: 0.15, // level of the beads-rolling sound while moving
   strumDirection: 'down', // 'down' = only down-strums sound | 'both' = down and up
   strumThreshold: 0.3, // m/s of vertical phone speed that counts as a strum
   strumGap: 90, // ms – minimum time between two strums
@@ -55,6 +55,7 @@ export const DEFAULTS = {
 export function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    if (saved.swish === 0.35) delete saved.swish; // old, too-loud default
     if (saved.release === 0.35) delete saved.release; // old default -> new, faster default
     const s = { ...DEFAULTS, ...saved };
     if (!Array.isArray(s.customChords)) s.customChords = [];

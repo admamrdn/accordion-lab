@@ -889,8 +889,11 @@ function frame(now) {
   const gain = isUke() || isShaker() ? 0 : bellows.update(dt, settings, intensity);
   // Shaker swish follows how much the phone is moving.
   if (isShaker() && shaker.ready) {
-    const moving = settings.bellowsMode === 'motion' ? clamp((intensity - settings.threshold) / (full * 0.8)) : 0;
-    shaker.setSwish(moving * settings.swish + sim.drag * settings.swish * 0.6);
+    // Only real movement counts: gravity-free acceleration above 3 m/s² (a resting or slowly
+    // tilting phone stays silent), full swish at 15 m/s².
+    const a = motion.active && settings.bellowsMode === 'motion' ? motion.linearMag ?? motion.deltaMag : 0;
+    const moving = clamp((a - 3) / 12);
+    shaker.setSwish((moving + sim.drag * 0.6) * settings.swish);
   }
   engine.setExpression(gain);
   sim.vel *= Math.exp(-dt / 0.08);

@@ -74,7 +74,7 @@ export class ShakerEngine {
   }
 
   _masterTarget() {
-    return this.muted ? 0 : this.volume * 0.9;
+    return this.muted ? 0 : this.volume * 0.55;
   }
 
   setVolume(v) {
@@ -99,7 +99,8 @@ export class ShakerEngine {
   /** Beads rolling while moving: level 0..1, smoothed. */
   setSwish(level) {
     if (!this.ctx) return;
-    this.swishGain.gain.setTargetAtTime(Math.min(1, Math.max(0, level)) * 0.12, this.ctx.currentTime, 0.03);
+    const l = Math.min(1, Math.max(0, level));
+    this.swishGain.gain.setTargetAtTime(l < 0.01 ? 0 : l * 0.08, this.ctx.currentTime, l < 0.01 ? 0.06 : 0.03);
   }
 
   /** One shaker hit. velocity 0..1 (harder = louder, brighter, tighter). */
