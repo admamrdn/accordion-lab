@@ -8,7 +8,7 @@ import { ShakeDetector } from './motion/Shake.js';
 import { ukeShape, shapeNotes, UKE_STRINGS } from './audio/ukulele.js';
 import { StrumDetector } from './motion/Strum.js';
 import { Link, cleanCode } from './link/Link.js';
-import { KEY_IDS, SCALES, buildScale, keyChords, makeChord, buildDrone, chordPcs, keyLabel, keyName, keyPc, pcName, noteName, useFlats } from './audio/music.js';
+import { KEY_IDS, SCALES, buildScale, keyChords, makeChord, buildDrone, chordPcs, keyLabel, keyName, keyPc, isSharp, pcName, noteName, useFlats } from './audio/music.js';
 import { MotionController, PERM } from './motion/MotionController.js';
 import { Bellows, fullIntensity } from './motion/Bellows.js';
 import { clamp } from './motion/filters.js';
@@ -16,6 +16,7 @@ import { Keyboard } from './ui/Keyboard.js';
 import { Telemetry } from './ui/Telemetry.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
 import { ChordEditor } from './ui/ChordEditor.js';
+import { NoteEditor } from './ui/NoteEditor.js';
 import { KeyPicker } from './ui/KeyPicker.js';
 import { haptic, hapticsSupported } from './ui/haptics.js';
 import { DEFAULTS, loadSettings, saveSettings } from './settings.js';
@@ -101,6 +102,7 @@ const keyboard = new Keyboard($('keys'), {
   onToggle(item) {
     if (item.id === 'drone') setDrone(!droneOn);
     if (item.action === 'edit-chords') chordEditor.open();
+    if (item.action === 'edit-notes') noteEditor.open();
     if (item.sound) {
       settings.shakerSound = item.sound;
       shaker.setSound(item.sound);
@@ -166,19 +168,32 @@ function buildKeys() {
   if (settings.playMode === 'notes') {
     if (droneOn) setDrone(false);
     const shift = 12 * settings.octave;
-    items = buildScale(settings.key, settings.scale).map(({ midi: base, degree, accidental }, i) => {
+    const custom = settings.noteSource === 'custom';
+    const notes = custom
+      ? settings.customNotes.map((n) => ({ ...n, accidental: isSharp(n.midi) }))
+      : buildScale(settings.key, settings.scale).map((n) => ({ ...n, flats }));
+    items = notes.map(({ midi: base, flats: fl, degree, accidental }, i) => {
       const midi = base + shift;
       return {
-        id: `n${midi}`,
-        label: pcName(midi, flats),
-        sub: noteName(midi, flats),
-        aria: noteName(midi, flats),
+        id: `n${i}-${midi}`, // index first: a custom set may repeat a note
+        label: pcName(midi, fl),
+        sub: noteName(midi, fl),
+        aria: noteName(midi, fl),
         className: [degree === 0 ? 'tonic' : '', accidental ? 'accidental' : ''].join(' '),
         hint: NOTE_HINTS[i],
         notes: [midi],
       };
     });
-    keyboard.render(items, items.length > 13 ? 'notes many' : 'notes');
+    const layout = items.length > 13 ? 'notes many' : 'notes';
+    items.push({
+      id: 'edit',
+      label: 'Edit notes',
+      sub: custom ? 'my notes' : keyName(settings.key, settings.scale),
+      className: 'edit',
+      action: 'edit-notes',
+      aria: 'Edit note buttons',
+    });
+    keyboard.render(items, layout);
   } else {
     const custom = settings.chordSource === 'custom';
     const specs = custom ? settings.customChords : keyChords(settings.key, settings.scale);
@@ -429,7 +444,7 @@ const SCHEMA = [
     section: 'Keys',
     items: [
       { key: 'key', type: 'select', label: 'Key', options: KEY_IDS.map((k) => [k, keyLabel(k)]) },
-      { key: 'scale', type: 'select', label: 'Scale', options: Object.entries(SCALES).map(([k, s]) => [k, s.label]), help: 'Notes mode uses the scale; Chords mode uses the key’s major or minor chords (unless you set your own).' },
+      { key: 'scale', type: 'select', label: 'Scale', options: Object.entries(SCALES).map(([k, s]) => [k, s.label]), help: 'Notes mode uses the scale; Chords mode uses the key’s major or minor chords (unless you set your own notes or chords).' },
     ],
   },
   {
@@ -515,9 +530,13 @@ const chordEditor = new ChordEditor($('chordDialog'), settings, () => {
   buildKeys();
   persist();
 });
+const noteEditor = new NoteEditor($('noteDialog'), settings, () => {
+  buildKeys();
+  persist();
+});
 $('keyBtn').addEventListener('click', () => keyPicker.open());
 
-for (const d of ['settingsDialog', 'keyDialog', 'chordDialog', 'camDialog']) {
+for (const d of ['settingsDialog', 'keyDialog', 'chordDialog', 'noteDialog', 'camDialog']) {
   $(d).addEventListener('click', (e) => {
     if (e.target === $(d)) $(d).close(); // tap backdrop to close
   });
@@ -525,8 +544,8 @@ for (const d of ['settingsDialog', 'keyDialog', 'chordDialog', 'camDialog']) {
 
 $('settingsBtn').addEventListener('click', () => $('settingsDialog').showModal());
 $('resetBtn').addEventListener('click', () => {
-  const { playMode, bellowsMode, customChords, chordSource, instrument } = settings;
-  Object.assign(settings, DEFAULTS, { playMode, bellowsMode, customChords, chordSource, instrument }); // keep the user's chords
+  const { playMode, bellowsMode, customChords, chordSource, customNotes, noteSource, instrument } = settings;
+  Object.assign(settings, DEFAULTS, { playMode, bellowsMode, customChords, chordSource, customNotes, noteSource, instrument }); // keep the user's chords and notes
   Object.keys(DEFAULTS).forEach(applySetting);
   panel.syncAll();
   persist();

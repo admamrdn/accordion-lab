@@ -333,6 +333,8 @@ legend { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; 
   border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
   font-weight: 650; font-size: 0.88rem;
 }
+.pick-grid button.sharp { background: #17100d; }
+.pick-grid.octaves { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 6px; }
 .pick-grid button.on { background: var(--red); border-color: var(--red); color: #fff; }
 .segmented.wide { margin-top: 12px; }
 .chord-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -353,9 +355,9 @@ legend { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; 
   background: var(--surface-2); color: var(--text); font: 600 16px var(--font); -webkit-user-select: text; user-select: text;
 }
 .text-row input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
-#chordTextMsg[data-tone='good'] { color: var(--green); }
-#chordTextMsg[data-tone='warn'] { color: var(--amber); }
-#chordTextMsg[data-tone='bad'] { color: var(--red); }
+#chordTextMsg[data-tone='good'], #noteTextMsg[data-tone='good'] { color: var(--green); }
+#chordTextMsg[data-tone='warn'], #noteTextMsg[data-tone='warn'] { color: var(--amber); }
+#chordTextMsg[data-tone='bad'], #noteTextMsg[data-tone='bad'] { color: var(--red); }
 .add-btn { width: 100%; margin-top: 8px; flex: none; }
 .add-btn:disabled { opacity: 0.5; }
 .row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 6px; }

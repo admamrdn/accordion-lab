@@ -35,6 +35,9 @@ export const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 export const pcName = (pc, flats = false) => (flats ? FLATS : SHARPS)[mod12(pc)];
 export const noteName = (m, flats = false) => pcName(m, flats) + (Math.floor(m / 12) - 1);
 
+/** True for the piano's black keys. */
+export const isSharp = (pc) => [1, 3, 6, 8, 10].includes(mod12(pc));
+
 export const keyPc = (keyId) => Math.max(0, KEY_IDS.indexOf(keyId));
 export const scaleOf = (scaleId) => SCALES[scaleId] ?? SCALES.major;
 
@@ -173,4 +176,31 @@ export function parseProgression(text, defaultFlats = false) {
     c ? chords.push(c) : errors.push(token);
   }
   return { chords, errors };
+}
+
+// ---- Note-name parsing: "G4", "F#", "Bb3", "D♯5" ----
+
+export const NOTE_MIN = 36; // C2
+export const NOTE_MAX = 95; // B6
+
+/** Parse one note name (octave 4 = middle C's octave, used when none is given). Returns { midi, flats } or null. */
+export function parseNote(text, defaultFlats = false) {
+  // A capital B also counts as a flat: phone keyboards that type in capitals turn "Bb" into "BB".
+  const m = String(text).trim().match(/^([A-Ga-g])([#♯b♭B]?)(\d?)$/);
+  if (!m) return null;
+  const shift = ACCIDENTAL[m[2] === 'B' ? 'b' : m[2]];
+  const midi = 12 * ((m[3] === '' ? 4 : +m[3]) + 1) + LETTERS[m[1].toUpperCase()] + shift;
+  if (midi < NOTE_MIN || midi > NOTE_MAX) return null;
+  return { midi, flats: shift ? shift < 0 : defaultFlats };
+}
+
+/** Parse "G4 D5 A4" / "G#, D#5, A#". Returns { notes, errors }. */
+export function parseNotes(text, defaultFlats = false) {
+  const notes = [];
+  const errors = [];
+  for (const token of String(text).split(/[\s,|]+/).filter(Boolean)) {
+    const n = parseNote(token, defaultFlats);
+    n ? notes.push(n) : errors.push(token);
+  }
+  return { notes, errors };
 }

@@ -190,6 +190,44 @@
       </form>
     </dialog>
 
+    <dialog id="noteDialog" class="sheet">
+      <form method="dialog">
+        <header class="sheet-head">
+          <h2>Note buttons</h2>
+          <button class="btn small" value="close">Done</button>
+        </header>
+        <div class="sheet-body">
+          <div class="segmented wide" id="noteSource" role="radiogroup" aria-label="Note source">
+            <button type="button" role="radio" data-value="scale">Scale's notes</button>
+            <button type="button" role="radio" data-value="custom">My notes</button>
+          </div>
+
+          <h3 class="sub-h">Your buttons <span class="count-tag" id="noteCount"></span></h3>
+          <ul class="chord-list" id="noteList"></ul>
+          <p class="set-help">‹ moves a note left, × removes it. Any edit switches to “My notes”.</p>
+
+          <h3 class="sub-h">Type your song's notes</h3>
+          <div class="text-row">
+            <input type="text" id="noteText" placeholder="e.g. G4 D5 A4" aria-label="Note names" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <button class="btn small primary" type="button" id="noteTextSet">Set</button>
+          </div>
+          <p class="set-help" id="noteTextMsg">Separate with spaces or commas. Use # for sharp and b for flat (G#4, Bb3). No number means octave 4, which starts at middle C.</p>
+
+          <h3 class="sub-h">Or add one at a time</h3>
+          <div class="pick-grid roots" id="notePcs"></div>
+          <p class="set-help">Octave (higher number = higher sound)</p>
+          <div class="pick-grid octaves" id="noteOctaves"></div>
+          <button class="btn primary add-btn" type="button" id="noteAdd">Add</button>
+
+          <div class="row-btns">
+            <button class="btn small ghost" type="button" id="noteAll">All notes + sharps</button>
+            <button class="btn small ghost" type="button" id="noteFromScale">Start from scale</button>
+            <button class="btn small ghost" type="button" id="noteClear">Clear all</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
     <div class="overlay" id="startOverlay">
       <div class="card">
         <img src="./favicon.svg" alt="" width="64" height="64" />

@@ -14,6 +14,8 @@ export const DEFAULTS = {
   register: 'musette',
   chordSource: 'key', // 'key' (diatonic chords of the key) | 'custom'
   customChords: [], // [{ root: 0-11, quality: 'maj'|'min'|'dom7'|…, flats, bass? }]
+  noteSource: 'scale', // 'scale' (notes of the key's scale) | 'custom'
+  customNotes: [], // [{ midi, flats }]
   // sound
   volume: 0.8,
   muted: false,
@@ -59,6 +61,7 @@ export function loadSettings() {
     if (saved.release === 0.35) delete saved.release; // old default -> new, faster default
     const s = { ...DEFAULTS, ...saved };
     if (!Array.isArray(s.customChords)) s.customChords = [];
+    if (!Array.isArray(s.customNotes)) s.customNotes = [];
     return s;
   } catch {
     return { ...DEFAULTS };

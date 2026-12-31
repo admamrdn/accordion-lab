@@ -93,7 +93,15 @@ Tap **✎ Edit chords** (the last tile in Chords mode) to choose exactly which b
 - **Or add one at a time:** pick a root note and a chord type, then tap **Add**.
 - **‹** moves a chord left and **×** removes it. **Key's chords** switches back to the automatic set.
 
-Your chord set and key are saved on the device, so they're still there next time.
+### Custom note buttons
+
+Tap **✎ Edit notes** (the last tile in Notes mode) to choose which notes appear, up to 18:
+
+- **Type your song's notes**, for example `G4 D5 A4` or `G#4 D#5 A#4`, and tap **Set**. Without a number, a note goes in octave 4 (from middle C).
+- **Or add one at a time:** pick any of the 12 notes and an octave, then tap **Add**.
+- **All notes + sharps** fills in every note from C4 to F5. **Scale's notes** switches back to the automatic set.
+
+Your chord set, note set and key are saved on the device, so they're still there next time.
 
 ### Keyboard shortcuts (desktop)
 
@@ -225,6 +233,7 @@ src/
   ui/
     Keyboard.js            Multi-touch key grid (Pointer Events, per-finger tracking, sliding)
     ChordEditor.js         Custom chord buttons: type a progression or add root + type
+    NoteEditor.js          Custom note buttons: type note names or add note + octave
     KeyPicker.js           Key (12 roots) + scale picker
     SettingsPanel.js       Schema-driven settings sheet
     Telemetry.js           Debug drawer: values + scrolling plot
