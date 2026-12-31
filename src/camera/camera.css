@@ -1,0 +1,56 @@
+/* Strum Camera (laptop) page */
+body.cam-page { overflow: auto; }
+.cam-top { display: flex; align-items: center; gap: 12px; padding: 12px 18px; max-width: 1280px; margin: 0 auto; }
+.cam-top .brand { margin-right: auto; }
+.cam-top .brand h1 { display: block; }
+.cam-fps { font: 600 0.75rem var(--mono); color: var(--muted); min-width: 52px; text-align: right; }
+.cam-page .chip { cursor: default; }
+.cam-page .chip-short { display: none !important; }
+.cam-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; padding: 0 18px 18px; max-width: 1280px; margin: 0 auto; }
+@media (max-width: 900px) { .cam-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { position: relative; aspect-ratio: 4 / 3; border-radius: 20px; overflow: hidden; background: #0b0807; border: 1px solid var(--line); align-self: start; }
+.stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+body.mirrored .stage video, body.mirrored .stage canvas { transform: scaleX(-1); }
+.stage-msg { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; padding: 30px; text-align: center; background: rgba(11, 8, 7, 0.82); }
+.stage-msg p { margin: 0; color: var(--muted); max-width: 440px; line-height: 1.45; }
+.stage-msg .btn { justify-self: center; width: auto; padding: 0 28px; }
+.stage-msg .fine { font-size: 0.8rem; }
+body.running.no-hand .stage::after {
+  content: 'Show your strumming hand to the camera'; position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+  padding: 8px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.6); font-size: 0.9rem;
+}
+.strum-flash {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.6); opacity: 0; pointer-events: none;
+  font-size: 9rem; line-height: 1; color: var(--gold); text-shadow: 0 0 40px rgba(240, 160, 75, 0.7);
+}
+.strum-flash[data-dir='up'] { color: var(--blue); text-shadow: 0 0 40px rgba(90, 168, 240, 0.7); }
+.strum-flash.go { animation: strumflash 0.45s ease-out; }
+@keyframes strumflash {
+  0% { opacity: calc(0.5 + var(--v) * 0.5); transform: translate(-50%, -50%) scale(calc(0.8 + var(--v) * 0.6)); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+}
+
+.cam-side { display: grid; gap: 12px; align-content: start; }
+.card-s { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.card-s h2 { margin: 0 0 10px; font-size: 1rem; }
+.card-s fieldset:first-of-type { margin-top: 0; }
+.pair-row { display: flex; gap: 14px; align-items: center; }
+#qr { border-radius: 10px; flex: none; background: #f4e9d8; }
+.code-label { margin: 0; font-size: 0.75rem; color: var(--muted); }
+.code { margin: 2px 0 8px; font: 800 2.1rem/1 var(--mono); letter-spacing: 0.12em; color: var(--gold); }
+.steps { margin: 12px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+.steps strong { color: var(--text); }
+.pair-status { margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); min-height: 1.2em; }
+body.paired #pairCard { border-color: rgba(92, 201, 138, 0.5); }
+
+.strum-now { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.strum-now p { margin: 0; }
+.strum-now b { font-size: 1.5rem; }
+.muted { color: var(--muted); font-size: 0.85rem; }
+.big-arrow { font-size: 2.6rem; width: 52px; text-align: center; color: var(--muted); }
+.big-arrow[data-dir='down'] { color: var(--gold); }
+.big-arrow[data-dir='up'] { color: var(--blue); }
+.timeline { display: flex; gap: 3px; min-height: 30px; align-items: center; margin-bottom: 10px; overflow: hidden; }
+.timeline span { font-size: 1.1rem; opacity: calc(0.35 + var(--v) * 0.65); color: var(--gold); }
+.timeline span[data-dir='up'] { color: var(--blue); }

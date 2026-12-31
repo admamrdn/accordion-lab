@@ -136,6 +136,46 @@ One stroke makes one strum: after a strum, the detector re-arms only once the ph
 
 On a laptop, swipe the **strum simulator** pad down or up, tap **▼ Strum down** / **▲ Strum up**, or press **Space** (down) / **Shift+Space** (up). Calibrate the same way as the accordion, holding the phone in your strumming hand.
 
+## Shaker (percussion)
+
+Pick **Shaker** in the instrument switch (or open `…/accordion-lab/#shaker`). Made for playing the percussion part alongside a ukulele, e.g. on another phone.
+
+- **Shake the phone:** every sharp **stop or turn** is a hit, just like the beads of a real shaker hitting the end of the shell. Shaking back and forth gives two hits per shake. Shake harder to play louder.
+- **Tap the big pad** to play a hit by hand (also works in **Tap only** mode, which ignores motion).
+- **Four sounds:** Shaker, Egg shaker, Maracas, Tambourine. Choose with the buttons under the pad.
+- A soft **bead swish** plays while the phone moves (Settings → *Bead swish*, 0 to turn it off).
+- Desktop: press <kbd>Space</kbd> for a hit (<kbd>Shift</kbd>+<kbd>Space</kbd> for a softer one), or scrub the simulator pad back and forth.
+
+How it detects hits: it watches the phone's gravity-free acceleration. When it rises above the **shake threshold** it waits for the peak (the hardest point of the stop, at most 45 ms) and plays one hit there, with loudness from the peak size. The next hit is allowed once the acceleration falls well below that peak (between two stops).
+
+| Setting | Default | What it does |
+|---|---|---|
+| **Shake threshold** | 6 m/s² | How sharp a stop must be. Raise it if it plays when you only move the phone. |
+| **Hit loudness sensitivity** | 1× | How quickly hits get louder as you shake harder. |
+| **Minimum time between hits** | 70 ms | Stops one stop from playing twice. |
+| **Bead swish while moving** | 35% | Rolling-beads sound between hits. |
+
+Tip for *Riptide*: steady 8th notes on the shaker (shake back and forth once per beat, a hit at each end) sits well under the ukulele strumming.
+
+## Strum Camera (laptop webcam strumming)
+
+Strum in the air in front of a laptop webcam while the phone holds the chords and plays the sound.
+
+1. On the laptop open **https://admamrdn.github.io/accordion-lab/camera.html** (also linked from the app's start screen and the Cam dialog) and click **Start camera**. Allow the camera.
+2. On the phone, **scan the QR code** shown on the laptop. It opens the ukulele already paired. Or open the app, choose **Ukulele**, tap **Cam** and type the 5-letter code.
+3. Tap **Start** on the phone, hold a chord, and strum in front of the camera.
+
+- The laptop shows your hand skeleton, a trail, every strum (▼ down / ▲ up), and your strums per minute. The chord you hold on the phone is shown too.
+- **Strum on** (laptop settings): *Down and up* (default) or *Down only*.
+- **Strumming hand**: *Auto* follows the hand that moves most; pick Left / Right if the phone hand is in view.
+- **Sound plays on**: Phone (default), this laptop, or both. With no phone paired, the laptop plays a C chord so you can test on its own.
+
+How it works:
+- Hand tracking: MediaPipe Hand Landmarker runs **in the browser** (the video never leaves the laptop). The runtime and model are hosted with the site.
+- The palm centre's vertical speed (screen heights per second) goes through the **same strum detector as the phone sensors** (threshold, one stroke = one strum, minimum gap).
+- Phone ↔ laptop: a direct WebRTC data channel. PeerJS's free public server is only used to introduce the two devices with the code. Both devices need internet.
+- Webcams run at ~30 fps, so the camera adds about 30–60 ms delay compared to the phone's own sensors.
+
 ## Tuning the motion response
 
 Open **Debug telemetry** at the bottom of the screen (or in the sidebar on desktop). The plot shows **intensity** (blue), the **threshold** (amber dashed line) and the resulting **gain** (red). The list below it shows raw vs. calibrated values, event rate, rotation, pitch/roll relative to calibration, active notes and output level.
@@ -161,6 +201,9 @@ All settings are in **Settings** and are saved to `localStorage`. Defaults live 
 4. Set **Fade-out time** to taste: about 0.1 s feels percussive, about 0.8 s feels lush and legato.
 
 ## Project structure
+
+New in this version: `camera.html` + `src/camera/` (Strum Camera page, MediaPipe hand tracker), `src/link/Link.js` (phone ↔ laptop pairing), `src/audio/ShakerEngine.js` + `src/motion/Shake.js` (shaker), `scripts/prepare-assets.mjs` (copies the hand-tracking runtime and model into `public/mediapipe/` after `npm install`).
+
 
 ```
 index.html                 App shell (top bar, modes, meter, simulator, keys, overlays)
@@ -213,3 +256,4 @@ Until you calibrate, an automatic gravity estimate (0.5 s low-pass) is used as t
 | Calibration keeps failing | Brace your elbows against your body. The jitter limit is set by `CALIB_MAX_STD` in `MotionController.js`. |
 
 Open the browser console and use `window.accordionLab` to inspect `engine`, `motion`, `bellows` and `settings` live.
+

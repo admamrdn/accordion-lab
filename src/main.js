@@ -3,8 +3,11 @@
 import './styles.css';
 import { AccordionEngine, REGISTERS } from './audio/AccordionEngine.js';
 import { UkuleleEngine } from './audio/UkuleleEngine.js';
+import { ShakerEngine, SHAKER_SOUNDS } from './audio/ShakerEngine.js';
+import { ShakeDetector } from './motion/Shake.js';
 import { ukeShape, shapeNotes, UKE_STRINGS } from './audio/ukulele.js';
 import { StrumDetector } from './motion/Strum.js';
+import { Link, cleanCode } from './link/Link.js';
 import { KEY_IDS, SCALES, buildScale, keyChords, makeChord, buildDrone, chordPcs, keyLabel, keyName, keyPc, pcName, noteName, useFlats } from './audio/music.js';
 import { MotionController, PERM } from './motion/MotionController.js';
 import { Bellows, fullIntensity } from './motion/Bellows.js';
@@ -22,11 +25,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const settings = loadSettings();
 // A link ending in #ukulele or #accordion opens that instrument directly.
-const HASH_INSTRUMENT = { '#ukulele': 'ukulele', '#accordion': 'accordion' }[location.hash];
+const HASH_INSTRUMENT = { '#ukulele': 'ukulele', '#accordion': 'accordion', '#shaker': 'shaker' }[location.hash];
 if (HASH_INSTRUMENT) settings.instrument = HASH_INSTRUMENT;
+// The Strum Camera's QR code opens ?cam=CODE#ukulele: join that laptop straight away.
+const CAM_CODE = cleanCode(new URLSearchParams(location.search).get('cam') ?? '');
+if (CAM_CODE) {
+  settings.instrument = 'ukulele';
+  settings.bellowsMode = 'camera';
+  history.replaceState(null, '', `${location.pathname}#ukulele`);
+}
+const camLink = new Link('player');
+const camHand = { present: false, n: 0, t: -1e9 };
 const isUke = () => settings.instrument === 'ukulele';
+const isShaker = () => settings.instrument === 'shaker';
 const engine = new AccordionEngine(settings);
 const uke = new UkuleleEngine(settings);
+const shaker = new ShakerEngine(settings);
+const shakeSensor = new ShakeDetector();
+const lastHit = { vel: 0, t: -1e9 };
 const strumSensor = new StrumDetector();
 const strumSim = new StrumDetector();
 const held = []; // held key items in press order (ukulele strums the most recent chord)
@@ -53,18 +69,25 @@ const hintMap = new Map(); // keyboard key -> item id
 
 const keyboard = new Keyboard($('keys'), {
   onPress(item) {
+    if (isShaker()) {
+      if (item.id === 'shake') shakeHit(settings.freeLevel);
+      return;
+    }
     if (settings.haptics) haptic(8);
     if (isUke()) {
       held.push(item);
       if (settings.bellowsMode === 'free') strum('down', settings.freeLevel); // tap-to-strum
+      sendChord();
       return;
     }
     item.notes.forEach((n) => engine.noteOn(n));
   },
   onRelease(item) {
+    if (isShaker()) return;
     if (isUke()) {
       const i = held.indexOf(item);
       if (i >= 0) held.splice(i, 1);
+      sendChord();
       if (settings.muteOnRelease) {
         // Lifting the fretting hand mutes the strings, unless another key still holds them.
         if (item.strings) {
@@ -78,6 +101,13 @@ const keyboard = new Keyboard($('keys'), {
   onToggle(item) {
     if (item.id === 'drone') setDrone(!droneOn);
     if (item.action === 'edit-chords') chordEditor.open();
+    if (item.sound) {
+      settings.shakerSound = item.sound;
+      shaker.setSound(item.sound);
+      paintShakerSounds();
+      persist();
+      shakeHit(0.7);
+    }
   },
 });
 
@@ -118,6 +148,19 @@ $('octUp').addEventListener('click', () => setOctave(settings.octave + 1));
 function buildKeys() {
   hintMap.clear();
   held.length = 0;
+  if (isShaker()) {
+    if (droneOn) setDrone(false);
+    keyboard.render(
+      [
+        { id: 'shake', label: 'Shake the phone', sub: 'or tap here', className: 'shaker-pad', aria: 'Shaker: tap to play', hint: 'space' },
+        ...Object.entries(SHAKER_SOUNDS).map(([k, p]) => ({ id: `snd-${k}`, label: p.label, className: 'shaker-sound', toggle: true, sound: k, aria: `${p.label} sound` })),
+      ],
+      'shaker',
+    );
+    paintShakerSounds();
+    paintOctave();
+    return;
+  }
   const flats = useFlats(settings.key, settings.scale);
   let items;
   if (settings.playMode === 'notes') {
@@ -207,19 +250,47 @@ function setupSegmented(el, key, onChange) {
 }
 
 const paintPlayMode = setupSegmented($('playModeSeg'), 'playMode', buildKeys);
-const paintBellowsMode = setupSegmented($('bellowsModeSeg'), 'bellowsMode', updateStatus);
+const paintBellowsMode = setupSegmented($('bellowsModeSeg'), 'bellowsMode', () => {
+  updateStatus();
+  updateMotionLabel();
+  if (settings.bellowsMode === 'camera' && !camLink.connected) openCamDialog();
+});
+$('bellowsModeSeg').querySelector('[data-value="camera"]').addEventListener('click', () => {
+  if (settings.bellowsMode === 'camera' && !$('camDialog').open) openCamDialog();
+});
 const paintInstrument = setupSegmented($('instrumentSeg'), 'instrument', () => applyInstrument(true));
+
+function paintShakerSounds() {
+  for (const k of Object.keys(SHAKER_SOUNDS)) keyboard.setToggle(`snd-${k}`, settings.shakerSound === k);
+}
+
+/** One shaker hit (from a shake, a tap, Space or the simulator). */
+function shakeHit(velocity) {
+  if (!shaker.ready) return;
+  const v = clamp(velocity, 0.05, 1);
+  shaker.hit(v);
+  Object.assign(lastHit, { vel: v, t: performance.now() });
+  keyboard.flash?.('shake');
+  if (settings.haptics) haptic(Math.round(6 + 10 * v));
+}
 
 const INSTRUMENT_TEXT = {
   accordion: { title: 'Accordion Lab', motion: ['Motion bellows', 'Motion'], free: ['Free-play', 'Free'] },
   ukulele: { title: 'Ukulele Lab', motion: ['Motion strum', 'Motion'], free: ['Tap strum', 'Tap'] },
+  shaker: { title: 'Shaker Lab', motion: ['Shake to play', 'Shake'], free: ['Tap only', 'Tap'] },
 };
 
 /** Switch instrument: silence the other one, re-label the UI and rebuild the keys. */
 function applyInstrument(fromUser = false) {
   keyboard.releaseAll();
+  if (!isUke() && settings.bellowsMode === 'camera') {
+    settings.bellowsMode = 'motion';
+    paintBellowsMode?.();
+  }
   engine.allNotesOff();
   uke.dampAll();
+  shaker.setSwish(0);
+  shakeSensor.reset();
   if (droneOn) setDrone(false);
   const t = INSTRUMENT_TEXT[settings.instrument] ?? INSTRUMENT_TEXT.accordion;
   document.body.dataset.instrument = settings.instrument;
@@ -230,12 +301,15 @@ function applyInstrument(fromUser = false) {
     b.querySelector('.lbl-long').textContent = long;
     b.querySelector('.lbl-short').textContent = short;
   }
-  $('airLabel').textContent = isUke() ? 'Strum' : 'Air';
-  $('simTitle').textContent = isUke() ? 'Strum simulator' : 'Bellows simulator';
-  $('simHint').innerHTML = isUke()
-    ? 'Swipe the pad down / up, tap the buttons, or press <kbd>Space</kbd> / <kbd>Shift</kbd>+<kbd>Space</kbd>'
-    : 'Drag the pad, hold <kbd>Space</kbd>, or set the slider';
-  $('dragPadLabel').textContent = isUke() ? '⇅ swipe down or up to strum' : '⇆ drag back & forth to pump';
+  $('airLabel').textContent = isShaker() ? 'Hit' : isUke() ? 'Strum' : 'Air';
+  updateMotionLabel();
+  $('simTitle').textContent = isShaker() ? 'Shake simulator' : isUke() ? 'Strum simulator' : 'Bellows simulator';
+  $('simHint').innerHTML = isShaker()
+    ? 'Scrub the pad back and forth (a hit at each turn), or press <kbd>Space</kbd>'
+    : isUke()
+      ? 'Swipe the pad down / up, tap the buttons, or press <kbd>Space</kbd> / <kbd>Shift</kbd>+<kbd>Space</kbd>'
+      : 'Drag the pad, hold <kbd>Space</kbd>, or set the slider';
+  $('dragPadLabel').textContent = isShaker() ? '⇆ scrub back & forth to shake' : isUke() ? '⇅ swipe down or up to strum' : '⇆ drag back & forth to pump';
   if (fromUser) history.replaceState(null, '', `#${settings.instrument}`);
   paintInstrument?.();
   buildKeys();
@@ -264,8 +338,72 @@ function strum(dir, velocity) {
   if (settings.haptics) haptic(dir === 'down' ? 12 : [6, 20, 6]);
 }
 
+// ---------------------------------------------------------------- camera link ------
+
+/** Tell the laptop which chord is held (it shows it, and can play it too). */
+function sendChord() {
+  if (!camLink.connected) return;
+  const top = held[held.length - 1];
+  camLink.send(
+    top
+      ? { t: 'chord', name: top.label, frets: top.strings ? top.sub : null, notes: top.strings ?? [...new Set(held.flatMap((h) => h.notes))] }
+      : { t: 'chord', name: null, notes: [] },
+  );
+}
+
+const CAM_STATUS = { idle: 'Not connected.', connecting: 'Connecting…', waiting: 'Waiting…', connected: 'Connected ✓', error: '' };
+camLink.onStatus = (status, message) => {
+  $('camStatus').textContent = status === 'connected' ? 'Connected ✓ Hold a chord and strum in front of the laptop.' : message || CAM_STATUS[status];
+  $('camStatus').dataset.tone = status === 'connected' ? 'good' : status === 'error' ? 'bad' : '';
+  if (status === 'connected') {
+    toast('Camera connected');
+    if (settings.haptics) haptic([10, 40, 10]);
+    sendChord();
+  }
+  if (status === 'error' && settings.bellowsMode === 'camera') toast(message, 4500);
+  updateStatus();
+};
+camLink.onMessage = (m) => {
+  if (m?.t === 'strum') {
+    if (isUke() && settings.bellowsMode === 'camera') strum(m.dir, m.vel);
+  } else if (m?.t === 'hand') {
+    Object.assign(camHand, { present: m.present, n: m.n, t: performance.now() });
+  }
+};
+
+function openCamDialog() {
+  $('camUrl').textContent = new URL('./camera.html', location.href).href.replace(/^https?:\/\//, '');
+  if (camLink.code) $('camCode').value = camLink.code;
+  $('camDialog').showModal();
+}
+$('camConnect').addEventListener('click', () => {
+  const code = cleanCode($('camCode').value);
+  $('camCode').value = code;
+  camLink.join(code);
+});
+$('camCode').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('camConnect').click();
+  }
+});
+$('camDisconnect').addEventListener('click', () => {
+  camLink.close();
+  $('camStatus').textContent = 'Not connected.';
+});
+
+function updateMotionLabel() {
+  $('motionLabel').textContent = isUke() && settings.bellowsMode === 'camera' ? 'Hand' : 'Motion';
+}
+
 // Sensor strums: checked on every motion sample for good timing.
 motion.onSample = (now) => {
+  if (isShaker()) {
+    if (settings.bellowsMode !== 'motion') return;
+    const v = shakeSensor.update(now, motion.linearMag ?? motion.deltaMag, settings);
+    if (v != null) shakeHit(v);
+    return;
+  }
   if (!isUke() || settings.bellowsMode !== 'motion') return;
   const dir = strumSensor.update(now, motion.vertVel, settings);
   if (dir) strum(dir, 0.25 + (Math.abs(motion.vertAccel) * settings.strumSensitivity) / 16);
@@ -278,13 +416,13 @@ const SCHEMA = [
   {
     section: 'Sound',
     items: [
-      { key: 'instrument', type: 'select', label: 'Instrument', options: [['accordion', 'Accordion'], ['ukulele', 'Ukulele']] },
+      { key: 'instrument', type: 'select', label: 'Instrument', options: [['accordion', 'Accordion'], ['ukulele', 'Ukulele'], ['shaker', 'Shaker']] },
       { key: 'volume', type: 'range', label: 'Master volume', min: 0, max: 1, step: 0.01, fmt: pct },
       { key: 'muted', type: 'toggle', label: 'Mute' },
       { key: 'register', type: 'select', label: 'Reed register', options: Object.entries(REGISTERS).map(([k, r]) => [k, r.label]) },
       { key: 'brightness', type: 'range', label: 'Brightness', min: 0, max: 1, step: 0.01, fmt: pct, help: 'How much the tone opens up when you push harder.' },
       { key: 'vibrato', type: 'range', label: 'Vibrato depth', min: 0, max: 15, step: 0.5, fmt: (v) => `${v} ¢` },
-      { key: 'freeLevel', type: 'range', label: 'Free-play level', min: 0.1, max: 1, step: 0.01, fmt: pct, help: 'Accordion: constant bellows pressure in Free-play. Ukulele: loudness of a Tap strum.' },
+      { key: 'freeLevel', type: 'range', label: 'Free-play level', min: 0.1, max: 1, step: 0.01, fmt: pct, help: 'Accordion: constant bellows pressure in Free-play. Ukulele / Shaker: loudness of a tap.' },
     ],
   },
   {
@@ -324,6 +462,16 @@ const SCHEMA = [
     ],
   },
   {
+    section: 'Shaker tuning',
+    items: [
+      { key: 'shakerSound', type: 'select', label: 'Shaker sound', options: Object.entries(SHAKER_SOUNDS).map(([k, p]) => [k, p.label]) },
+      { key: 'shakeThreshold', type: 'range', label: 'Shake threshold', min: 1, max: 25, step: 0.5, fmt: (v) => `${v.toFixed(1)} m/s²`, help: 'How sharply the phone must stop or turn to make a hit. Raise it if it plays when you only move the phone; lower it for soft shakes.' },
+      { key: 'shakeSensitivity', type: 'range', label: 'Hit loudness sensitivity', min: 0.2, max: 3, step: 0.05, fmt: (v) => `${v.toFixed(2)}×`, help: 'How quickly hits get louder as you shake harder.' },
+      { key: 'shakeGap', type: 'range', label: 'Minimum time between hits', min: 30, max: 300, step: 5, fmt: (v) => `${v} ms`, help: 'Stops one stop from playing twice. Lower it for very fast shaking.' },
+      { key: 'swish', type: 'range', label: 'Bead swish while moving', min: 0, max: 1, step: 0.01, fmt: pct, help: 'The soft rolling sound between hits. 0 = only the hits.' },
+    ],
+  },
+  {
     section: 'Testing',
     items: [{ key: 'alwaysSim', type: 'toggle', label: 'Always show the motion simulator', help: 'Normally it only appears when no motion sensors are available.' }],
   },
@@ -335,8 +483,9 @@ const SCHEMA = [
 
 function applySetting(key) {
   switch (key) {
-    case 'volume': engine.setVolume(settings.volume); uke.setVolume(settings.volume); break;
-    case 'muted': engine.setMuted(settings.muted); uke.setMuted(settings.muted); paintMute(); break;
+    case 'volume': engine.setVolume(settings.volume); uke.setVolume(settings.volume); shaker.setVolume(settings.volume); break;
+    case 'shakerSound': shaker.setSound(settings.shakerSound); paintShakerSounds(); break;
+    case 'muted': engine.setMuted(settings.muted); uke.setMuted(settings.muted); shaker.setMuted(settings.muted); paintMute(); break;
     case 'ukeSustain': uke.setSustain(settings.ukeSustain); break;
     case 'instrument': applyInstrument(true); break;
     case 'brightness': engine.setBrightness(settings.brightness); break;
@@ -368,7 +517,7 @@ const chordEditor = new ChordEditor($('chordDialog'), settings, () => {
 });
 $('keyBtn').addEventListener('click', () => keyPicker.open());
 
-for (const d of ['settingsDialog', 'keyDialog', 'chordDialog']) {
+for (const d of ['settingsDialog', 'keyDialog', 'chordDialog', 'camDialog']) {
   $(d).addEventListener('click', (e) => {
     if (e.target === $(d)) $(d).close(); // tap backdrop to close
   });
@@ -412,6 +561,9 @@ $('startBtn').addEventListener('click', async () => {
     /* ignore */
   }
   uke.init(engine.ctx);
+  shaker.init(engine.ctx);
+  shaker.setVolume(settings.volume);
+  shaker.setMuted(settings.muted);
   started = true;
   engine.setVolume(settings.volume);
   engine.setMuted(settings.muted);
@@ -489,6 +641,15 @@ function updateStatus() {
 
   let msg;
   if (!started) msg = 'Tap Start to begin.';
+  else if (isShaker() && settings.bellowsMode === 'free') msg = 'Tap only: tap the big pad to play (shaking is ignored).';
+  else if (isShaker() && !motion.active) msg = `${SENSOR_HINTS[motion.permission] ?? motion.message} Tap the pad or use the simulator.`;
+  else if (isShaker()) msg = 'Shake the phone: every sharp stop or turn is a hit. Tap the pad to play too.';
+  else if (isUke() && settings.bellowsMode === 'camera')
+    msg = camLink.connected
+      ? 'Camera strumming: hold chords here and strum in front of the laptop camera.'
+      : camLink.status === 'connecting'
+        ? 'Connecting to the laptop camera…'
+        : 'Camera not connected. Tap Cam again to pair with the laptop.';
   else if (settings.bellowsMode === 'free')
     msg = isUke() ? 'Tap strum: every key press strums once (down).' : 'Free-play: held keys sound continuously at the Free-play level (Settings).';
   else if (!motion.active) msg = `${SENSOR_HINTS[motion.permission] ?? motion.message} Use the simulator for now.`;
@@ -531,7 +692,9 @@ async function runCalibration() {
   $('calibRetry').hidden = true;
   keyboard.releaseAll();
   title.textContent = 'Get into position';
-  text.textContent = isUke()
+  text.textContent = isShaker()
+    ? 'Hold the phone the way you will shake it, and keep it still.'
+    : isUke()
     ? 'Hold the phone in your strumming hand, in the middle of your strum, screen facing you.'
     : 'Hold the phone where you start playing — like gripping the accordion’s side.';
   bar.style.transition = 'none';
@@ -616,6 +779,20 @@ $('simSlider').addEventListener('input', (e) => (sim.slider = parseFloat(e.targe
     // Ukulele: vertical swipe speed acts as the phone's vertical velocity (screen-down = phone-down).
     const vy = -(e.clientY - last.y) / dt / 1000;
     sim.vel = sim.vel * 0.5 + vy * 0.5;
+    if (isShaker()) {
+      const vx = (e.clientX - last.x) / dt / 1000; // px/ms
+      const turned = Math.sign(vx) !== 0 && Math.sign(vx) === -Math.sign(sim.vx ?? 0) && Math.abs(sim.vxPeak ?? 0) > 0.6;
+      if (turned && now - (sim.hitT ?? 0) > 70) {
+        shakeHit(clamp(0.3 + Math.abs(sim.vxPeak) * 0.25, 0.2, 1));
+        sim.hitT = now;
+        sim.vxPeak = 0;
+      }
+      if (Math.sign(vx) !== 0) {
+        if (Math.sign(vx) !== Math.sign(sim.vx ?? 0)) sim.vxPeak = 0;
+        sim.vx = vx;
+        sim.vxPeak = Math.max(Math.abs(sim.vxPeak ?? 0), Math.abs(vx));
+      }
+    }
     if (isUke()) {
       const dir = strumSim.update(now, sim.vel, { ...settings, invertStrum: false, strumThreshold: 0.25 });
       if (dir) strum(dir, clamp(Math.abs(sim.vel) * 0.5, 0.2, 1));
@@ -637,7 +814,9 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (e.code === 'Space') {
     e.preventDefault();
-    if (isUke()) {
+    if (isShaker()) {
+      if (!e.repeat) shakeHit(e.shiftKey ? 0.45 : 0.8);
+    } else if (isUke()) {
       if (!e.repeat) strum(e.shiftKey ? 'up' : 'down', 0.75);
     } else sim.space = true;
     return;
@@ -707,13 +886,39 @@ function frame(now) {
   const sensorIntensity = motion.active ? motion.intensity : 0;
   const intensity = Math.max(sensorIntensity, simIntensity);
 
-  const gain = isUke() ? 0 : bellows.update(dt, settings, intensity);
+  const gain = isUke() || isShaker() ? 0 : bellows.update(dt, settings, intensity);
+  // Shaker swish follows how much the phone is moving.
+  if (isShaker() && shaker.ready) {
+    const moving = settings.bellowsMode === 'motion' ? clamp((intensity - settings.threshold) / (full * 0.8)) : 0;
+    shaker.setSwish(moving * settings.swish + sim.drag * settings.swish * 0.6);
+  }
   engine.setExpression(gain);
   sim.vel *= Math.exp(-dt / 0.08);
 
   // Meters
   let motionN, tickN, flash;
-  if (isUke()) {
+  if (isShaker()) {
+    const a = motion.active ? motion.linearMag ?? motion.deltaMag : 0;
+    const aFull = settings.shakeThreshold * 2.5;
+    motionN = clamp(a / aFull);
+    tickN = 0.4;
+    flash = lastHit.vel * Math.exp(-(now - lastHit.t) / 120);
+    els.motionVal.textContent = motion.active ? a.toFixed(1) : '—';
+    els.motionFill.classList.toggle('over', a > settings.shakeThreshold);
+    els.airFill.style.transform = `scaleX(${flash})`;
+    els.airVal.textContent = shaker.hits ? `${shaker.hits}` : '—';
+    els.app.style.setProperty('--air', flash.toFixed(3));
+  } else if (isUke() && settings.bellowsMode === 'camera') {
+    const fresh = camLink.connected && now - camHand.t < 500 && camHand.present;
+    motionN = fresh ? clamp(camHand.n / 4) : 0;
+    tickN = 0.25;
+    flash = lastStrum.vel * Math.exp(-(now - lastStrum.t) / 350);
+    els.motionVal.textContent = !camLink.connected ? 'off' : fresh ? camHand.n.toFixed(1) + '×' : 'no hand';
+    els.motionFill.classList.toggle('over', fresh && camHand.n > 1);
+    els.airFill.style.transform = `scaleX(${flash})`;
+    els.airVal.textContent = lastStrum.dir ? `${lastStrum.dir === 'down' ? '▼' : '▲'}${Math.round(lastStrum.vel * 100)}` : '—';
+    els.app.style.setProperty('--air', flash.toFixed(3));
+  } else if (isUke()) {
     const v = motion.active ? Math.abs(motion.vertVel) : Math.abs(sim.vel);
     const vFull = settings.strumThreshold * 4;
     motionN = clamp(v / vFull);
@@ -737,7 +942,7 @@ function frame(now) {
   els.motionFill.style.transform = `scaleX(${motionN})`;
   els.tick.style.left = `${tickN * 100}%`;
   els.padGlow.style.opacity = sim.drag.toFixed(3);
-  els.app.classList.toggle('sounding', isUke() ? flash > 0.05 : gain > 0.02 && engine.voices.size > 0);
+  els.app.classList.toggle('sounding', isUke() || isShaker() ? flash > 0.05 : gain > 0.02 && engine.voices.size > 0);
 
   telemetry.plot(motionN, tickN, flash);
   const od = motion.orientDelta;
@@ -759,10 +964,13 @@ function frame(now) {
     ['Vertical accel', motion.active ? `${fmt(motion.vertAccel)} m/s²` : '—'],
     ['Vertical velocity', motion.active ? `${fmt(motion.vertVel)} m/s` : isUke() ? `sim ${fmt(sim.vel)}` : '—'],
     ['Strum threshold', `${fmt(settings.strumThreshold)} m/s`],
+    ['Shake accel', motion.active ? `${fmt(motion.linearMag ?? motion.deltaMag)} m/s² (thr ${fmt(settings.shakeThreshold, 1)})` : '—'],
+    ['Shaker hits', `${shaker.hits}${lastHit.t > 0 ? ` · last ${Math.round(lastHit.vel * 100)}%` : ''}`],
+    ['Camera link', camLink.status + (camLink.code ? ` · ${camLink.code}` : '')],
     ['Last strum', lastStrum.dir ? `${lastStrum.dir} @ ${Math.round(lastStrum.vel * 100)}% · ${fmt((now - lastStrum.t) / 1000, 1)} s ago` : '—'],
     ['Drive → gain', `${fmt(bellows.drive)} → ${fmt(gain)}`, gain > 0.02 ? 'good' : ''],
     ['Bellows gain node', fmt(engine.bellowsGain, 3)],
-    ['Output level', engine.ready ? `${fmt(Math.max(-99, isUke() ? uke.levelDb() : engine.levelDb()), 1)} dBFS` : '—'],
+    ['Output level', engine.ready ? `${fmt(Math.max(-99, isShaker() ? shaker.levelDb() : isUke() ? uke.levelDb() : engine.levelDb()), 1)} dBFS` : '—'],
     ['Active notes', (isUke() ? uke.activeNotes() : engine.activeNotes()).map((m) => noteName(m, useFlats(settings.key, settings.scale))).join(' ') || '—'],
     ['Keys held', keyboard.activeLabels().join(' ') + (droneOn ? ' +drone' : '') || '—'],
     ['Modes', `${settings.playMode} · ${settings.bellowsMode}`],
@@ -802,7 +1010,8 @@ if (!window.isSecureContext) {
 }
 paintMute();
 applyInstrument();
+if (CAM_CODE) camLink.join(CAM_CODE); // opened from the Strum Camera's QR code
 requestAnimationFrame(frame);
 
 // Handy for debugging from the console.
-window.accordionLab = { engine, uke, motion, bellows, settings, sim, strum, lastStrum };
+window.accordionLab = { engine, uke, shaker, shakeHit, lastHit, motion, bellows, settings, sim, strum, lastStrum, camLink };

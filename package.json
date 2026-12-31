@@ -8,10 +8,16 @@
     "dev": "vite",
     "dev:http": "vite --mode http",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "postinstall": "node scripts/prepare-assets.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "peerjs": "^1.5.5",
+    "qrcode": "^1.5.4"
   }
 }

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#16100d" />
+    <meta name="description" content="Strum Camera: your laptop webcam follows your strumming hand and sends each strum to the ukulele on your phone." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>Strum Camera — Accordion Lab</title>
+  </head>
+  <body class="cam-page">
+    <header class="cam-top">
+      <div class="brand"><img src="./favicon.svg" alt="" width="28" height="28" /><h1>Strum Camera</h1></div>
+      <span class="chip" id="linkChip" data-state="idle"><span class="dot"></span><span id="linkLabel">Not paired</span></span>
+      <span class="cam-fps" id="fps"></span>
+    </header>
+
+    <main class="cam-grid">
+      <section class="stage" id="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="strum-flash" id="flash"></div>
+        <div class="stage-msg" id="stageMsg">
+          <p>Your webcam follows your <strong>strumming hand</strong>. Hold chords on your phone; strum in the air in front of the camera.</p>
+          <button class="btn primary big" id="startCam" type="button">Start camera</button>
+          <p class="fine" id="camNote">Video stays on this laptop: it's analysed in the browser and never uploaded.</p>
+        </div>
+      </section>
+
+      <aside class="cam-side">
+        <section class="card-s" id="pairCard">
+          <h2>Pair your phone</h2>
+          <div class="pair-row">
+            <canvas id="qr" width="132" height="132" aria-label="QR code to open the ukulele on your phone, already paired"></canvas>
+            <div>
+              <p class="code-label">Code</p>
+              <p class="code" id="code">·····</p>
+              <button class="btn small ghost" id="newCode" type="button">New code</button>
+            </div>
+          </div>
+          <ol class="steps">
+            <li>Scan the QR code with your phone's camera, <em>or</em> open the app on the phone, choose <strong>Ukulele</strong>, tap <strong>Cam</strong> and type the code.</li>
+            <li>Tap <strong>Start</strong> on the phone, hold a chord, and strum here.</li>
+          </ol>
+          <p class="pair-status" id="pairStatus"></p>
+        </section>
+
+        <section class="card-s">
+          <h2>Strums</h2>
+          <div class="strum-now">
+            <span class="big-arrow" id="lastArrow">·</span>
+            <div>
+              <p><b id="spm">—</b> strums / min</p>
+              <p class="muted" id="chordNow">Chord: C (no phone yet)</p>
+            </div>
+          </div>
+          <div class="timeline" id="timeline" aria-label="Recent strums"></div>
+          <div class="meter-row">
+            <span class="meter-label">Hand</span>
+            <div class="track"><div class="fill motion" id="handFill"></div><div class="tick" id="handTick"></div></div>
+            <span class="meter-val" id="handVal">—</span>
+          </div>
+        </section>
+
+        <section class="card-s" id="camSettings">
+          <h2>Settings</h2>
+        </section>
+      </aside>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="./src/camera/main.js"></script>
+  </body>
+</html>

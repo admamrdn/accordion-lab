@@ -32,6 +32,11 @@ export const DEFAULTS = {
   driftFollow: true, // slowly re-centre the baseline so a new resting pose goes silent
   driftTau: 3, // s
   // ukulele strum tuning
+  shakerSound: 'shaker', // shaker | egg | maracas | tambourine
+  shakeThreshold: 6, // m/s² of acceleration that counts as a shake hit
+  shakeGap: 70, // ms between hits at least
+  shakeSensitivity: 1,
+  swish: 0.35, // level of the beads-rolling sound while moving
   strumDirection: 'down', // 'down' = only down-strums sound | 'both' = down and up
   strumThreshold: 0.3, // m/s of vertical phone speed that counts as a strum
   strumGap: 90, // ms – minimum time between two strums

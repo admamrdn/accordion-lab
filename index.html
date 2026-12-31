@@ -42,6 +42,7 @@
         <div class="segmented" id="bellowsModeSeg" role="radiogroup" aria-label="Bellows mode">
           <button type="button" role="radio" data-value="motion"><span class="lbl-long">Motion bellows</span><span class="lbl-short">Motion</span></button>
           <button type="button" role="radio" data-value="free"><span class="lbl-long">Free-play</span><span class="lbl-short">Free</span></button>
+          <button type="button" role="radio" data-value="camera" class="uke-only"><span class="lbl-long">Camera</span><span class="lbl-short">Cam</span></button>
         </div>
         <div class="octave" role="group" aria-label="Octave shift" title="Octave (↑/↓ keys)">
           <button type="button" id="octDown" aria-label="Octave down">−</button>
@@ -53,7 +54,7 @@
       <aside class="sidebar">
         <section class="meter" aria-label="Bellows meter">
           <div class="meter-row">
-            <span class="meter-label">Motion</span>
+            <span class="meter-label" id="motionLabel">Motion</span>
             <div class="track" id="motionTrack"><div class="fill motion" id="motionFill"></div><div class="tick" id="thresholdTick" title="Movement threshold"></div></div>
             <span class="meter-val" id="motionVal">0.00</span>
           </div>
@@ -93,6 +94,7 @@
         <div class="segmented instrument-seg" id="instrumentSeg" role="radiogroup" aria-label="Instrument">
           <button type="button" role="radio" data-value="accordion">Accordion</button>
           <button type="button" role="radio" data-value="ukulele">Ukulele</button>
+          <button type="button" role="radio" data-value="shaker">Shaker</button>
         </div>
         <button class="btn" id="settingsBtn" type="button">Settings</button>
       </footer>
@@ -123,6 +125,31 @@
           <h3 class="sub-h">Scale</h3>
           <p class="set-help">Sets the Notes keys. In Chords mode, minor scales give the minor key's chords.</p>
           <div class="pick-grid scales" id="scaleList"></div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="camDialog" class="sheet">
+      <form method="dialog">
+        <header class="sheet-head">
+          <h2>Strum with a laptop camera</h2>
+          <button class="btn small" value="close">Done</button>
+        </header>
+        <div class="sheet-body">
+          <ol class="cam-steps">
+            <li>On the laptop, open <strong id="camUrl">…/camera.html</strong> and click <strong>Start camera</strong>.</li>
+            <li>Scan its QR code with this phone, or type the code it shows:</li>
+          </ol>
+          <div class="text-row">
+            <input type="text" id="camCode" placeholder="ABCDE" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" />
+            <button class="btn small primary" type="button" id="camConnect">Connect</button>
+          </div>
+          <p class="set-help cam-status" id="camStatus">Not connected.</p>
+          <p class="set-help">Then hold chords here and strum in the air in front of the laptop. The sound plays on this phone.</p>
+          <p class="set-help">On the laptop now? <a id="camOpenLink" href="./camera.html" target="_blank" rel="noopener">Open the Strum Camera</a>.</p>
+          <div class="row-btns">
+            <button class="btn small ghost" type="button" id="camDisconnect">Disconnect</button>
+          </div>
         </div>
       </form>
     </dialog>
@@ -169,7 +196,8 @@
         <h2>Accordion &amp; Ukulele Lab</h2>
         <p><strong>Accordion:</strong> hold keys and move the phone like bellows. <strong>Ukulele:</strong> hold a chord and move the phone down or up to strum. Switch instruments at the bottom of the screen.</p>
         <button class="btn primary big" id="startBtn" type="button">Start — enable sound &amp; motion</button>
-        <p class="fine" id="startNote">On iPhone you'll be asked to allow motion access. On a laptop, use the built-in bellows simulator.</p>
+        <p class="fine" id="startNote">On iPhone you'll be asked to allow motion access. On a laptop, use the built-in simulator.</p>
+        <p class="fine start-cam">Strumming with a laptop webcam? Open the <a href="./camera.html">Strum Camera</a> on the laptop.</p>
       </div>
     </div>
 

@@ -122,6 +122,15 @@ export class Keyboard {
     this.pointers.clear();
   }
 
+  /** Brief visual hit on a key (e.g. a shaker hit from motion). */
+  flash(id) {
+    const el = this.els.get(id);
+    if (!el) return;
+    el.classList.remove('hit');
+    void el.offsetWidth; // restart the animation
+    el.classList.add('hit');
+  }
+
   setToggle(id, on) {
     const el = this.els.get(id);
     if (!el) return;

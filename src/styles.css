@@ -440,3 +440,45 @@ body[data-instrument='ukulele'] .key.chord.active {
 }
 body[data-instrument='ukulele'] .key.chord.active .key-label { color: #2a1608; }
 body[data-instrument='ukulele'] .key.active:not(.chord) { background: radial-gradient(circle at 30% 22%, #ffd9a8 0%, #f0a04b 45%, #b86a26 100%); color: #2a1608; }
+
+/* ---------- camera strumming (phone side) ---------- */
+body[data-instrument='accordion'] .uke-only { display: none; }
+.cam-steps { margin: 12px 0; padding-left: 1.2em; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+.cam-steps strong { color: var(--text); overflow-wrap: anywhere; }
+#camCode { text-transform: uppercase; letter-spacing: 0.2em; font-family: var(--mono); font-size: 18px; }
+.cam-status[data-tone='good'] { color: var(--green); }
+.cam-status[data-tone='bad'] { color: var(--red); }
+body[data-instrument='ukulele'] #bellowsModeSeg button.on[data-value='camera'] { background: #2f5d86; color: #fff; }
+
+/* ---------- shaker ---------- */
+body[data-instrument='shaker'] .uke-only,
+body[data-instrument='shaker'] #playModeSeg,
+body[data-instrument='shaker'] #keyBtn,
+body[data-instrument='shaker'] .octave,
+body[data-instrument='shaker'] .strum-btns { display: none !important; }
+body[data-instrument='shaker'] #strumDownBtn, body[data-instrument='shaker'] #strumUpBtn { display: none; }
+.keys.shaker { --cols: 4; grid-template-rows: 1fr auto; grid-auto-rows: auto; }
+.key.shaker-pad {
+  grid-column: 1 / -1; min-height: 200px; gap: 8px;
+  color: #2a1608;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.35), transparent 55%),
+    repeating-radial-gradient(circle at 50% 50%, #e7b45a 0 10px, #d99a3c 10px 20px);
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 0 calc(10px + var(--air) * 40px) rgba(240, 160, 75, calc(0.25 + var(--air) * 0.6));
+}
+.key.shaker-pad .key-label { font-size: clamp(1.5rem, 7vw, 2.4rem); }
+.key.shaker-pad .key-label::before { content: '〰 '; }
+.key.shaker-pad .key-sub { font-size: 0.85rem; opacity: 0.7; }
+.key.shaker-pad.active { color: #2a1608; background: repeating-radial-gradient(circle at 50% 50%, #ffd27f 0 10px, #f0b34f 10px 20px); }
+.key.shaker-pad.hit { animation: shakerhit 0.14s ease-out; }
+@keyframes shakerhit {
+  0% { transform: scale(0.97) translateX(-4px); }
+  50% { transform: scale(0.985) translateX(3px); }
+  100% { transform: none; }
+}
+.key.shaker-sound { min-height: 52px; color: var(--muted); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.key.shaker-sound .key-label { font-size: clamp(0.8rem, 3.4vw, 1rem); font-weight: 650; }
+.key.shaker-sound.on { color: #2a1608; background: radial-gradient(circle at 30% 22%, #ffe3a3, var(--gold) 60%, #a77b23); }
+.start-cam a, #camOpenLink { color: var(--gold); }
+body[data-instrument='shaker'] .sim-slider { display: none; }
+.key.shaker-sound .key-label { font-size: clamp(0.72rem, 3vw, 1rem); }
