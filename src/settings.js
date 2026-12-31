@@ -4,6 +4,7 @@ const STORAGE_KEY = 'accordion-lab-settings-v1';
 
 export const DEFAULTS = {
   // modes
+  instrument: 'accordion', // 'accordion' | 'ukulele'
   playMode: 'notes', // 'notes' | 'chords'
   bellowsMode: 'motion', // 'motion' (primary, sensor-gated) | 'free' (continuous, for desktop tests)
   // music
@@ -30,6 +31,17 @@ export const DEFAULTS = {
   motionSource: 'calibrated', // 'calibrated' (accIncludingGravity − restAccel) | 'linear' (browser gravity-free accel)
   driftFollow: true, // slowly re-centre the baseline so a new resting pose goes silent
   driftTau: 3, // s
+  // ukulele strum tuning
+  strumThreshold: 0.3, // m/s of vertical phone speed that counts as a strum
+  strumGap: 90, // ms – minimum time between two strums
+  strumSensitivity: 1, // how quickly strums get loud as you strum harder
+  strumSpread: 14, // ms between strings in a gentle strum (hard strums are tighter)
+  invertStrum: false, // swap up/down if your phone reports the opposite direction
+  ukeSustain: 1, // × how long strings ring
+  muteOnRelease: true, // releasing a chord button mutes the strings
+  openStrings: false, // strumming with no chord held plays the open strings (G C E A)
+  // testing
+  alwaysSim: false, // show the motion simulator even when sensors work
   // feedback
   haptics: true,
 };

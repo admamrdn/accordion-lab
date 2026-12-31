@@ -1,4 +1,4 @@
-# Accordion Lab 🪗
+# Accordion Lab 🪗 + Ukulele 🎶
 
 A mobile-first web app for a multimodal-interaction class. It simulates an accordion on a phone:
 
@@ -7,6 +7,8 @@ A mobile-first web app for a multimodal-interaction class. It simulates an accor
 - **Sound = Web Audio synthesis.** Detuned reed oscillators, a resonant low-pass filter, vibrato, chorus and air noise. No audio files and no runtime dependencies, so it works offline.
 
 **Live demo:** https://admamrdn.github.io/accordion-lab/ (open on your phone)
+
+**Ukulele mode:** the same app also plays a **ukulele**. Use the **Accordion | Ukulele** switch at the bottom of the screen, or open https://admamrdn.github.io/accordion-lab/#ukulele to start straight on the ukulele. See [Ukulele mode](#ukulele-mode) below.
 
 There is a full desktop fallback (bellows simulator, keyboard shortcuts and Free-play mode), so you can test on a laptop before class.
 
@@ -101,12 +103,36 @@ Your chord set and key are saved on the device, so they're still there next time
 | `1`–`9`, `0`, `-`, `=` | Chord buttons (Chords mode) |
 | `Z` | Drone toggle |
 | `↓` / `↑` | Octave down / up |
-| `Space` (hold) | Pump the bellows (simulator) |
+| `Space` (hold) | Accordion: pump the bellows (simulator) |
+| `Space` / `Shift`+`Space` | Ukulele: strum down / up |
 | `N` / `B` | Switch Notes ↔ Chords / Motion ↔ Free-play |
 | `C` | Calibrate |
 | `M` | Mute |
 
 You can also drag back and forth on the simulator's **drag pad** (drag speed sets intensity) or set its **Bellows intensity** slider to a fixed level.
+
+## Ukulele mode
+
+Hold a chord (or notes) with one hand and **move the phone down or up with the other, like a strumming hand**:
+
+- **Moving down** gives a **down-strum**: from the top string (G, nearest your face) down to the bottom string (A).
+- **Moving up** gives an **up-strum**: from the bottom string (A) up to the top string (G).
+- **Strum harder** to play louder and tighter; a gentle strum spreads the strings out more.
+- **Continuous down-up-down-up strumming** alternates directions automatically.
+
+Chord buttons show their ukulele **fret shape** (strings G C E A), for example C `0 0 0 3`, G `0 2 3 2`, Am `2 0 0 0`, F `2 0 1 0`. Shapes are worked out automatically, so your custom chords (Edit chords) and every key work too. In **Notes** mode the held notes are strummed instead. **Tap strum** mode (the ukulele's version of Free-play) strums once per key press, with no motion needed. Releasing a chord button mutes the strings, unless you turn off **Mute when you let go** in Settings.
+
+**How direction is detected:** the app takes the phone's acceleration along gravity (vertical, whatever angle you hold it at) and integrates it into a vertical velocity. A strum fires when that speed crosses the **strum threshold**, and the sign gives the direction. Velocity is used rather than raw acceleration because one stroke has acceleration pulses both ways (start and stop), but its velocity only points one way. If your phone reports the opposite direction, turn on **Swap up / down**.
+
+| Setting (Settings › Ukulele strum tuning) | Default | What it does |
+|---|---|---|
+| **Strum threshold** | 0.30 m/s | How fast the phone must move to strum. Raise it if it strums by itself; lower it if gentle strums are missed. |
+| **Strum loudness sensitivity** | 1.0× | How quickly strums get louder as you strum harder. |
+| **Minimum time between strums** | 90 ms | Stops one stroke from strumming twice. |
+| **Strum spread** | 14 ms | Delay between strings in a gentle strum (0 = all at once). |
+| **Ring time** | 1.0× | How long the strings ring. |
+
+On a laptop, swipe the **strum simulator** pad down or up, tap **▼ Strum down** / **▲ Strum up**, or press **Space** (down) / **Shift+Space** (up). Calibrate the same way as the accordion, holding the phone in your strumming hand.
 
 ## Tuning the motion response
 
@@ -143,10 +169,13 @@ src/
   styles.css               Mobile-first styles; sidebar layout ≥ 900 px; landscape tweaks
   audio/
     AccordionEngine.js     Web Audio synth: reed registers, ref-counted voices, expression mapping
+    UkuleleEngine.js       Karplus–Strong plucked strings, body resonance, per-string muting
+    ukulele.js             G C E A tuning + automatic chord-shape finder
     music.js               Note names/spelling, 12 keys, scales, chord types, key chords, chord-name parser
   motion/
     MotionController.js    Permissions (iOS requestPermission), sensor events, calibration, intensity
     Bellows.js             Threshold/sensitivity mapping + attack/release envelope → 0..1 pressure
+    Strum.js               Vertical-velocity strum detector (direction + hysteresis)
     filters.js             Moving average, one-pole low-pass, vector helpers
   ui/
     Keyboard.js            Multi-touch key grid (Pointer Events, per-finger tracking, sliding)

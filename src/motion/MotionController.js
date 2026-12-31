@@ -41,6 +41,9 @@ export class MotionController {
     this.rotMag = 0;
     this.combined = 0;
     this.intensity = 0;
+    this.vertAccel = 0; // acceleration along gravity, m/s² (+ = up)
+    this.vertVel = 0; // leaky-integrated vertical velocity, m/s (+ = up)
+    this.onSample = null; // called after every sensor sample (strum detection)
     this.orient = { alpha: null, beta: null, gamma: null };
     this.eventRate = 0;
     this.onChange = null;
@@ -51,6 +54,7 @@ export class MotionController {
     this._capture = null;
     this._ma = new MovingAverage(settings.window);
     this._lp = new LowPass(settings.smoothing);
+    this._vlp = new LowPass(0.35);
     this._onMotion = this._onMotion.bind(this);
     this._onOrient = this._onOrient.bind(this);
   }
@@ -194,6 +198,13 @@ export class MotionController {
     const accel = s.motionSource === 'linear' && this.linearMag != null ? this.linearMag : this.deltaMag;
     this.combined = accel + (s.rotationWeight * this.rotMag) / 100;
     this.intensity = this._lp.push(this._ma.push(this.combined));
+
+    // Vertical component (projection on the baseline gravity direction) → strum velocity.
+    const gl = Math.hypot(base.x, base.y, base.z) || 1;
+    const src = s.motionSource === 'linear' && a && a.x != null ? a : this.delta;
+    this.vertAccel = this._vlp.push((src.x * base.x + src.y * base.y + src.z * base.z) / gl);
+    this.vertVel = this.vertVel * Math.exp(-dt / 0.35) + this.vertAccel * dt;
+    this.onSample?.(now);
   }
 
   // ---- Calibration -------------------------------------------------------------------
@@ -238,7 +249,9 @@ export class MotionController {
     this.calibration = 'calibrated';
     this._ma.reset();
     this._lp.reset();
+    this._vlp.reset();
     this.intensity = 0;
+    this.vertVel = 0;
     this.onChange?.();
     return { ok: true, std, samples: n, rest: mean };
   }

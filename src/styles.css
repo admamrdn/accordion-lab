@@ -400,3 +400,41 @@ legend { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; 
   .lbl-short { display: inline; }
   .octave button { width: 34px; }
 }
+
+/* ---------- instrument switch + ukulele theme ---------- */
+.instrument-seg { flex: 1.4; }
+.instrument-seg button.on { background: var(--surface-2); color: var(--text); }
+.strum-btns { display: none; gap: 8px; }
+.strum-btns .btn { min-height: 44px; }
+body[data-instrument='ukulele'] .strum-btns { display: flex; }
+body[data-instrument='ukulele'] .sim-slider { display: none; }
+body[data-instrument='ukulele'] .drag-pad { height: 90px; cursor: ns-resize; background: repeating-linear-gradient(0deg, var(--surface-2) 0 10px, #241a16 10px 20px); }
+body[data-instrument='ukulele'] {
+  --uke: #d08a3a;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(208, 138, 58, calc(0.1 + var(--air) * 0.3)), transparent 60%),
+    var(--bg);
+}
+body[data-instrument='ukulele'] .key.chord {
+  color: #fff6e6;
+  background:
+    repeating-linear-gradient(100deg, rgba(0, 0, 0, 0.07) 0 3px, transparent 3px 11px),
+    radial-gradient(circle at 30% 22%, #c98d55 0%, #9a6334 50%, #6e4220 100%);
+}
+body[data-instrument='ukulele'] .key.chord .key-sub { font-size: 0.85rem; opacity: 0.85; letter-spacing: 0.08em; }
+body[data-instrument='ukulele'] .key.chord.q-min .key-label { color: #d8ecff; }
+body[data-instrument='ukulele'] .key.chord.q-dom7 .key-label { color: #ffe1a1; }
+body[data-instrument='ukulele'] .fill.bellows { background: linear-gradient(90deg, #8a5524, var(--uke) 60%, var(--gold)); }
+body[data-instrument='ukulele'] #bellowsModeSeg button.on[data-value='motion'] { background: #8a5524; }
+@media (max-width: 520px) {
+  .actionbar { gap: 6px; }
+  .actionbar .btn { padding: 0 8px; font-size: 0.85rem; }
+  .instrument-seg button { font-size: 0.78rem; padding: 8px 2px; }
+}
+body[data-instrument='ukulele'] .key.chord.active {
+  color: #2a1608;
+  background: radial-gradient(circle at 30% 22%, #ffd9a8 0%, #f0a04b 45%, #b86a26 100%);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 calc(8px + var(--air) * 26px) rgba(240, 160, 75, calc(0.4 + var(--air) * 0.5));
+}
+body[data-instrument='ukulele'] .key.chord.active .key-label { color: #2a1608; }
+body[data-instrument='ukulele'] .key.active:not(.chord) { background: radial-gradient(circle at 30% 22%, #ffd9a8 0%, #f0a04b 45%, #b86a26 100%); color: #2a1608; }

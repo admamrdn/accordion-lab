@@ -15,7 +15,7 @@
       <header class="topbar">
         <div class="brand">
           <img src="./favicon.svg" alt="" width="28" height="28" />
-          <h1>Accordion Lab</h1>
+          <h1 id="brandTitle">Accordion Lab</h1>
         </div>
         <button class="key-btn" id="keyBtn" type="button" title="Change key and scale">
           <span id="keyBtnLabel">C major</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -58,7 +58,7 @@
             <span class="meter-val" id="motionVal">0.00</span>
           </div>
           <div class="meter-row">
-            <span class="meter-label">Air</span>
+            <span class="meter-label" id="airLabel">Air</span>
             <div class="track bellows-track"><div class="fill bellows" id="airFill"></div></div>
             <span class="meter-val" id="airVal">0%</span>
           </div>
@@ -67,10 +67,14 @@
 
         <section class="sim" id="simPanel" hidden aria-label="Bellows simulator">
           <div class="sim-head">
-            <strong>Bellows simulator</strong>
-            <span class="hint">Drag the pad, hold <kbd>Space</kbd>, or set the slider</span>
+            <strong id="simTitle">Bellows simulator</strong>
+            <span class="hint" id="simHint">Drag the pad, hold <kbd>Space</kbd>, or set the slider</span>
           </div>
-          <div class="drag-pad" id="dragPad"><span>⇆ drag back &amp; forth to pump</span><div class="pad-glow" id="padGlow"></div></div>
+          <div class="drag-pad" id="dragPad"><span id="dragPadLabel">⇆ drag back &amp; forth to pump</span><div class="pad-glow" id="padGlow"></div></div>
+          <div class="strum-btns">
+            <button class="btn" type="button" id="strumDownBtn">▼ Strum down</button>
+            <button class="btn" type="button" id="strumUpBtn">▲ Strum up</button>
+          </div>
           <label class="sim-slider"><span>Bellows intensity</span><input type="range" id="simSlider" min="0" max="1" step="0.01" value="0" /></label>
         </section>
 
@@ -86,7 +90,10 @@
 
       <footer class="actionbar">
         <button class="btn primary" id="calibBtn" type="button">Calibrate</button>
-        <button class="btn" id="simToggle" type="button" aria-pressed="false">Simulator</button>
+        <div class="segmented instrument-seg" id="instrumentSeg" role="radiogroup" aria-label="Instrument">
+          <button type="button" role="radio" data-value="accordion">Accordion</button>
+          <button type="button" role="radio" data-value="ukulele">Ukulele</button>
+        </div>
         <button class="btn" id="settingsBtn" type="button">Settings</button>
       </footer>
     </div>
@@ -159,8 +166,8 @@
     <div class="overlay" id="startOverlay">
       <div class="card">
         <img src="./favicon.svg" alt="" width="64" height="64" />
-        <h2>Accordion Lab</h2>
-        <p>Hold keys with your thumbs and <strong>move the phone like bellows</strong>. The harder you push and pull, the louder it plays.</p>
+        <h2>Accordion &amp; Ukulele Lab</h2>
+        <p><strong>Accordion:</strong> hold keys and move the phone like bellows. <strong>Ukulele:</strong> hold a chord and move the phone down or up to strum. Switch instruments at the bottom of the screen.</p>
         <button class="btn primary big" id="startBtn" type="button">Start — enable sound &amp; motion</button>
         <p class="fine" id="startNote">On iPhone you'll be asked to allow motion access. On a laptop, use the built-in bellows simulator.</p>
       </div>

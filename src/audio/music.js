@@ -123,6 +123,12 @@ export function makeChord(spec, index = 0) {
   };
 }
 
+/** Pitch classes of a chord spec, root first. */
+export function chordPcs(spec) {
+  const q = QUALITIES[spec.quality] ?? QUALITIES.maj;
+  return q.intervals.map((i) => mod12(spec.root + i));
+}
+
 /** Root + fifth bass drone for the current key. */
 export function buildDrone(keyId) {
   const root = bassFor(keyPc(keyId));
