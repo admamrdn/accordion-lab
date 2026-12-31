@@ -20,6 +20,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); }
+/* No double-tap zoom anywhere (taps also respond faster); the key grid uses touch-action: none. */
+html, body, button, .chip, .segmented, .octave, .sheet { touch-action: manipulation; }
 body {
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;

@@ -766,6 +766,29 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// ---------------------------------------------------------------- no zooming ------
+// iOS Safari ignores `user-scalable=no`, so double-tap zoom and pinch zoom are blocked here.
+// Pointer events (which the keys use) still fire when the touch's default action is cancelled.
+for (const el of [$('keys'), $('dragPad')]) {
+  el?.addEventListener('touchstart', (e) => e.cancelable && e.preventDefault(), { passive: false });
+}
+// Elsewhere (dialogs need to scroll), only stop the second tap of a double-tap from zooming.
+let lastTouchEnd = 0;
+document.addEventListener(
+  'touchend',
+  (e) => {
+    const now = performance.now();
+    if (now - lastTouchEnd < 350 && !e.target.closest?.('input, select, textarea')) {
+      e.preventDefault(); // stops the zoom…
+      e.target.closest?.('button')?.click(); // …but a quick second tap on a button still counts
+    }
+    lastTouchEnd = now;
+  },
+  { passive: false },
+);
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+
 // ---------------------------------------------------------------- boot ------------
 
 if (!window.isSecureContext) {
