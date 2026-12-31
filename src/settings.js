@@ -32,6 +32,7 @@ export const DEFAULTS = {
   driftFollow: true, // slowly re-centre the baseline so a new resting pose goes silent
   driftTau: 3, // s
   // ukulele strum tuning
+  strumDirection: 'down', // 'down' = only down-strums sound | 'both' = down and up
   strumThreshold: 0.3, // m/s of vertical phone speed that counts as a strum
   strumGap: 90, // ms – minimum time between two strums
   strumSensitivity: 1, // how quickly strums get loud as you strum harder

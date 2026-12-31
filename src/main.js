@@ -312,6 +312,7 @@ const SCHEMA = [
   {
     section: 'Ukulele strum tuning',
     items: [
+      { key: 'strumDirection', type: 'select', label: 'Strum on', options: [['down', 'Down only (moving up is silent)'], ['both', 'Down and up']], help: 'Down only is the most reliable. Down and up lets you strum both ways, like real down-up strumming.' },
       { key: 'strumThreshold', type: 'range', label: 'Strum threshold', min: 0.05, max: 1.5, step: 0.01, fmt: (v) => `${v.toFixed(2)} m/s`, help: 'How fast the phone must move up or down to strum. Raise it if it strums by itself; lower it if gentle strums are missed.' },
       { key: 'strumSensitivity', type: 'range', label: 'Strum loudness sensitivity', min: 0.2, max: 3, step: 0.05, fmt: (v) => `${v.toFixed(2)}×`, help: 'How quickly strums get louder as you strum harder.' },
       { key: 'strumGap', type: 'range', label: 'Minimum time between strums', min: 30, max: 400, step: 5, fmt: (v) => `${v} ms`, help: 'Stops one stroke from strumming twice. Lower it for very fast strumming.' },
@@ -492,7 +493,12 @@ function updateStatus() {
     msg = isUke() ? 'Tap strum: every key press strums once (down).' : 'Free-play: held keys sound continuously at the Free-play level (Settings).';
   else if (!motion.active) msg = `${SENSOR_HINTS[motion.permission] ?? motion.message} Use the simulator for now.`;
   else if (!motion.calibrated) msg = 'Hold the phone in your starting position and tap Calibrate. (Auto-baseline is used until then.)';
-  else msg = isUke() ? 'Hold a chord and move the phone down / up to strum.' : 'Hold a key and push / pull the phone like bellows.';
+  else
+    msg = !isUke()
+      ? 'Hold a key and push / pull the phone like bellows.'
+      : settings.strumDirection === 'both'
+        ? 'Hold a chord and move the phone down / up to strum.'
+        : 'Hold a chord and move the phone down to strum (moving up is silent).';
   $('statusLine').textContent = msg;
 }
 motion.onChange = updateStatus;

@@ -113,22 +113,24 @@ You can also drag back and forth on the simulator's **drag pad** (drag speed set
 
 ## Ukulele mode
 
-Hold a chord (or notes) with one hand and **move the phone down or up with the other, like a strumming hand**:
+Hold a chord (or notes) with one hand and **move the phone down with the other, like a strumming hand**:
 
 - **Moving down** gives a **down-strum**: from the top string (G, nearest your face) down to the bottom string (A).
-- **Moving up** gives an **up-strum**: from the bottom string (A) up to the top string (G).
+- **Moving back up is silent by default** (*Strum on: Down only*), which is the most reliable. Set **Strum on → Down and up** in Settings for real down-up strumming; then moving up gives an **up-strum** from the bottom string (A) up to the top string (G).
 - **Strum harder** to play louder and tighter; a gentle strum spreads the strings out more.
-- **Continuous down-up-down-up strumming** alternates directions automatically.
 
 Chord buttons show their ukulele **fret shape** (strings G C E A), for example C `0 0 0 3`, G `0 2 3 2`, Am `2 0 0 0`, F `2 0 1 0`. Shapes are worked out automatically, so your custom chords (Edit chords) and every key work too. In **Notes** mode the held notes are strummed instead. **Tap strum** mode (the ukulele's version of Free-play) strums once per key press, with no motion needed. Releasing a chord button mutes the strings, unless you turn off **Mute when you let go** in Settings.
 
-**How direction is detected:** the app takes the phone's acceleration along gravity (vertical, whatever angle you hold it at) and integrates it into a vertical velocity. A strum fires when that speed crosses the **strum threshold**, and the sign gives the direction. Velocity is used rather than raw acceleration because one stroke has acceleration pulses both ways (start and stop), but its velocity only points one way. If your phone reports the opposite direction, turn on **Swap up / down**.
+**How direction is detected:** the app takes the phone's gravity-free acceleration along the live gravity direction (vertical, whatever angle you hold it at, even while your wrist tilts) and integrates it into a vertical velocity. Velocity is held through a stroke and reset once the phone is still, so it doesn't swing back after a stroke stops. A strum fires when that speed crosses the **strum threshold**, and the sign gives the direction. Velocity is used rather than raw acceleration because one stroke has acceleration pulses both ways (start and stop), but its velocity only points one way.
+
+One stroke makes one strum: after a strum, the detector re-arms only once the phone has been nearly still for 80 ms, or on a clear stroke in the other direction (continuous strumming). A hand bounce at the end of a stroke doesn't count. If your phone reports the opposite direction, turn on **Swap up / down**.
 
 | Setting (Settings › Ukulele strum tuning) | Default | What it does |
 |---|---|---|
+| **Strum on** | Down only | *Down only*: only down-strums sound. *Down and up*: both directions strum. |
 | **Strum threshold** | 0.30 m/s | How fast the phone must move to strum. Raise it if it strums by itself; lower it if gentle strums are missed. |
 | **Strum loudness sensitivity** | 1.0× | How quickly strums get louder as you strum harder. |
-| **Minimum time between strums** | 90 ms | Stops one stroke from strumming twice. |
+| **Minimum time between strums** | 90 ms | Stops one stroke from strumming twice (at least 160 ms in Down only). |
 | **Strum spread** | 14 ms | Delay between strings in a gentle strum (0 = all at once). |
 | **Ring time** | 1.0× | How long the strings ring. |
 

@@ -199,11 +199,25 @@ export class MotionController {
     this.combined = accel + (s.rotationWeight * this.rotMag) / 100;
     this.intensity = this._lp.push(this._ma.push(this.combined));
 
-    // Vertical component (projection on the baseline gravity direction) → strum velocity.
-    const gl = Math.hypot(base.x, base.y, base.z) || 1;
-    const src = s.motionSource === 'linear' && a && a.x != null ? a : this.delta;
-    this.vertAccel = this._vlp.push((src.x * base.x + src.y * base.y + src.z * base.z) / gl);
-    this.vertVel = this.vertVel * Math.exp(-dt / 0.35) + this.vertAccel * dt;
+    // Vertical acceleration → strum velocity.
+    // Best: the browser's gravity-free acceleration projected on the live gravity direction
+    // (accIncludingGravity − acceleration), which stays correct when the wrist tilts mid-strum.
+    // Fallback: the calibrated delta projected on the baseline direction.
+    let vert;
+    if (a && a.x != null) {
+      const gv = { x: raw.x - a.x, y: raw.y - a.y, z: raw.z - a.z };
+      const gl = Math.hypot(gv.x, gv.y, gv.z) || 1;
+      vert = (a.x * gv.x + a.y * gv.y + a.z * gv.z) / gl;
+    } else {
+      const gl = Math.hypot(base.x, base.y, base.z) || 1;
+      vert = (this.delta.x * base.x + this.delta.y * base.y + this.delta.z * base.z) / gl;
+    }
+    this.vertAccel = this._vlp.push(vert);
+    // Integrate with almost no leak during a stroke (no false swing back after it stops), and
+    // reset quickly once the phone is still, so drift can't build up between strokes.
+    this._stillT = Math.abs(this.vertAccel) < 0.8 ? (this._stillT ?? 0) + dt : 0;
+    const tau = this._stillT > 0.06 ? 0.05 : a && a.x != null ? 1.0 : 0.6;
+    this.vertVel = this.vertVel * Math.exp(-dt / tau) + this.vertAccel * dt;
     this.onSample?.(now);
   }
 
